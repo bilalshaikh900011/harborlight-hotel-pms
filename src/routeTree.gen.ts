@@ -10,33 +10,96 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedFrontOfficeRoomChartRouteImport } from './routes/_authenticated/front-office/room-chart'
+import { Route as AuthenticatedFrontOfficeReservationsIndexRouteImport } from './routes/_authenticated/front-office/reservations/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedFrontOfficeRoomChartRoute =
+  AuthenticatedFrontOfficeRoomChartRouteImport.update({
+    id: '/front-office/room-chart',
+    path: '/front-office/room-chart',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedFrontOfficeReservationsIndexRoute =
+  AuthenticatedFrontOfficeReservationsIndexRouteImport.update({
+    id: '/front-office/reservations/',
+    path: '/front-office/reservations/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/front-office/room-chart': typeof AuthenticatedFrontOfficeRoomChartRoute
+  '/front-office/reservations/': typeof AuthenticatedFrontOfficeReservationsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/front-office/room-chart': typeof AuthenticatedFrontOfficeRoomChartRoute
+  '/front-office/reservations': typeof AuthenticatedFrontOfficeReservationsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/front-office/room-chart': typeof AuthenticatedFrontOfficeRoomChartRoute
+  '/_authenticated/front-office/reservations/': typeof AuthenticatedFrontOfficeReservationsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/dashboard'
+    | '/front-office/room-chart'
+    | '/front-office/reservations/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/dashboard'
+    | '/front-office/room-chart'
+    | '/front-office/reservations'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/login'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/front-office/room-chart'
+    | '/_authenticated/front-office/reservations/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +111,66 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/front-office/room-chart': {
+      id: '/_authenticated/front-office/room-chart'
+      path: '/front-office/room-chart'
+      fullPath: '/front-office/room-chart'
+      preLoaderRoute: typeof AuthenticatedFrontOfficeRoomChartRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/front-office/reservations/': {
+      id: '/_authenticated/front-office/reservations/'
+      path: '/front-office/reservations'
+      fullPath: '/front-office/reservations/'
+      preLoaderRoute: typeof AuthenticatedFrontOfficeReservationsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedFrontOfficeRoomChartRoute: typeof AuthenticatedFrontOfficeRoomChartRoute
+  AuthenticatedFrontOfficeReservationsIndexRoute: typeof AuthenticatedFrontOfficeReservationsIndexRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedFrontOfficeRoomChartRoute:
+    AuthenticatedFrontOfficeRoomChartRoute,
+  AuthenticatedFrontOfficeReservationsIndexRoute:
+    AuthenticatedFrontOfficeReservationsIndexRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

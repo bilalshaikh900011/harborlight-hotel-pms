@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797583551942,
+      "tag": "0000_create_pms_security_and_operations_foundation",
+      "breakpoints": true
+    }
+  ]
+}

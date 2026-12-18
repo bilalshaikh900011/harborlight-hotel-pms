@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Use Lovable Cloud Auth with public sign-up disabled; keep authorization roles in `user_roles`, never in profile fields or browser storage, because client role state is not a security boundary.
+- Keep the prototype's synthetic operational records in typed modules under `src/lib/demo/` and all derived business calculations in pure selectors, so every screen reconciles and later durable writes can move to transactional Cloud operations without rewriting the UI.
+- Centralize interface copy in `src/lib/messages.ts` with locale fallback, because English is the initial locale and Urdu must be addable without rewriting routes.
+- Store operational list filters, sorting, and view choices in TanStack Router URL search state, because navigation and shared links must preserve the user's working view.
