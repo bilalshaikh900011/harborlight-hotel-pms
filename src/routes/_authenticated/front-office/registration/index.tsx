@@ -5,7 +5,7 @@ import { createPageHead } from "@/lib/page-head";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/front-office/registration/")({
-  head: () => createPageHead("Registrations | Global Palace Hotels & Banquets", "Front Office registration operations."),
+  head: () => createPageHead("Registrations", "Front Office registration operations."),
   component: RegistrationHome,
 });
 
@@ -28,7 +28,6 @@ function RegistrationHome() {
           <h1 className="text-[15px] font-bold text-[#3d3933]">Registrations</h1>
           <p className="mt-0.5 text-[11px] text-[#80776b]">Front Office · Guest arrival operations</p>
         </div>
-        <span className="border border-[#d6c6ad] bg-[#fffaf2] px-2 py-1 text-[10px] text-[#85623d]">TRAINING / REVIEW BUILD</span>
       </div>
 
       <div className="mb-3 border border-[#c9bba7] bg-[#eee8dd] p-2">
@@ -60,7 +59,7 @@ function RegistrationHome() {
           <h3 className="text-[13px] font-semibold text-[#4b4339]">{selected.label} work window</h3>
           <p className="mt-2 max-w-lg text-[11px] leading-5 text-[#817667]">{selected.note}</p>
           <div className="mt-5 max-w-xl border border-[#e2d8c8] bg-[#faf8f3] px-4 py-3 text-left text-[10px] leading-5 text-[#766b5e]">
-            <strong className="text-[#665641]">Implementation boundary:</strong> This operation selector is working. The detailed IDS field layout, popup sequence, validation, and check-in posting are not enabled yet. They will be implemented against verified FortuneNext references rather than guessed. No guest, reservation, room occupancy, or billing data is created by this screen.
+            <strong className="text-[#665641]">Current scope:</strong> This operation selector works. Detailed guest fields, IDS popup sequence, validation, and check-in posting are not enabled yet. No guest, reservation, room occupancy, or billing data is created by this screen.
           </div>
         </div>
       </section>
