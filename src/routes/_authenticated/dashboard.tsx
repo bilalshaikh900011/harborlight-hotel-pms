@@ -21,17 +21,14 @@ const functions = [
 function FrontOfficeHome() {
   return (
     <section className="min-h-full bg-white">
-      <div className="grid grid-cols-1 gap-0 md:grid-cols-2">
-        <div className="min-h-[calc(100vh-210px)] border-r border-[#e8e1d7] px-4 py-3">
-          <div className="space-y-0">
-            {functions.map((label) => (
-              <div key={label} className="flex min-h-[29px] items-center border-b border-transparent px-1 text-[14px] text-[#303030] hover:bg-[#fff6e8]">
-                {label}
-              </div>
-            ))}
-          </div>
+      <div className="min-h-[calc(100vh-210px)] px-4 py-3">
+        <div className="space-y-0">
+          {functions.map((label) => (
+            <div key={label} className="flex min-h-[29px] items-center border-b border-transparent px-1 text-[14px] text-[#303030] hover:bg-[#fff6e8]">
+              {label}
+            </div>
+          ))}
         </div>
-        <div className="hidden bg-white md:block" />
       </div>
     </section>
   );
