@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Activity, BedDouble, BookOpenCheck, CalendarCheck, ClipboardList, DoorOpen, FileText, LogIn, LogOut, MessageSquare, Settings, Users } from "lucide-react";
 import { createPageHead } from "@/lib/page-head";
 
@@ -26,30 +26,20 @@ const functions = [
 ];
 
 function FrontOfficeHome() {
-  const navigate = useNavigate();
   return (
-    <section className="p-3 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#d8d4cc] pb-2">
-        <div>
-          <h1 className="text-[15px] font-bold text-[#3d3933]">Front Office</h1>
-          <p className="mt-0.5 text-[11px] text-[#80776b]">Front Office Functions</p>
-        </div>
+    <section className="min-h-full bg-[#fbfaf7] p-3 sm:p-4">
+      <div className="mb-3 flex min-h-9 items-center justify-between border-b border-[#d2c7b6] bg-[#f0ece4] px-3">
+        <h1 className="text-[12px] font-extrabold tracking-[0.08em] text-[#584832]">FRONT OFFICE</h1>
+        <span className="text-[10px] text-[#8b7b66]">FUNCTIONS</span>
       </div>
-      <div className="grid gap-x-5 gap-y-1 md:grid-cols-2">
-        {functions.map(({ title, icon: Icon }) => <button type="button" key={title}
-          onClick={() => {
-            if (title === "Room Floor Plan Display") {
-              void navigate({ to: "/front-office/room-chart" });
-            } else if (["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin"].includes(title)) {
-              void navigate({ to: "/front-office/registration/" });
-            } else {
-              window.alert(title + " is present in the Front Office function list. Its operational window is scheduled for a later build milestone.");
-            }
-          }}
-          className="flex min-h-10 items-center gap-2 border-b border-[#e5e0d7] bg-transparent px-2 text-left hover:bg-[#fff8ee]">
-          <Icon className="size-4 shrink-0 text-[#a85c22]" />
-          <span className="min-w-0 flex-1 text-[11px] font-medium text-[#484139]">{title}</span>
-        </button>)}
+      <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+        {functions.map(({ title, icon: Icon }, index) => (
+          <div key={title} className="flex min-h-[37px] items-center gap-2 border-b border-[#e8e1d6] px-2 text-left">
+            <span className="flex size-6 shrink-0 items-center justify-center border border-[#e2d3bf] bg-[#f7f0e5] text-[#a85c22]"><Icon className="size-3.5" /></span>
+            <span className="min-w-0 flex-1 text-[11px] font-medium text-[#494034]">{title}</span>
+            <span className="text-[9px] tabular-nums text-[#b0a18d]">{String(index + 1).padStart(2, "0")}</span>
+          </div>
+        ))}
       </div>
     </section>
   );
