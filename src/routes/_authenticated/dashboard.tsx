@@ -54,7 +54,7 @@ function DashboardPage() {
               {statusRows.map((row) => <div key={row.label}><div className="mb-1.5 flex justify-between text-xs"><span className="text-muted-foreground">{row.label}</span><span className="numeric font-semibold">{row.value}</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${row.className}`} style={{ width: `${metrics.totalRooms ? row.value / metrics.totalRooms * 100 : 0}%` }} /></div></div>)}
             </div>
             <div className="flex items-center justify-center">
-              <div className="relative flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(hsl(var(--primary)) 0% ${metrics.occupancyPercent}%, hsl(var(--muted)) ${metrics.occupancyPercent}% 100%)` }}>
+              <div className="relative flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--color-primary) 0% ${metrics.occupancyPercent}%, var(--color-muted) ${metrics.occupancyPercent}% 100%)` }}>
                 <div className="flex size-32 flex-col items-center justify-center rounded-full bg-card"><strong className="numeric text-3xl tracking-tight">{metrics.occupancyPercent}%</strong><span className="mt-1 text-[10px] text-muted-foreground">Occupancy</span></div>
               </div>
             </div>
