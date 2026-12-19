@@ -5,6 +5,6 @@ export const Route = createFileRoute("/")({
   beforeLoad: ({ context }) => {
     throw redirect({ to: context.auth.isAuthenticated ? "/dashboard" : "/login" });
   },
-  head: () => createPageHead("Avenor Hotel PMS", "Secure access to the Avenor hotel operations prototype."),
+  head: () => createPageHead("Global Palace Hotels & Banquets", "Hotel management system for Global Palace Hyderabad."),
   component: () => null,
 });
