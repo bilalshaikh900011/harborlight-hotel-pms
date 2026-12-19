@@ -11,6 +11,12 @@ import { formatDemoDate } from "@/lib/format";
 import { t } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
+const footerActions = [
+  [Database, "Connect"], [RefreshCw, "Sys Update"], [Keyboard, "HotKey"],
+  [Settings2, "Other"], [Bell, "Events"], [FileClock, "Last Updated"],
+  [ListTodo, "To-Do"], [CircleHelp, "Load Form"],
+] as const;
+
 const mainModules = [
   "Front Office", "Point of Sale", "Accounts Receivable", "Sales & Marketing",
   "Banquets", "Telephones", "Materials Management", "F&B Costing",
@@ -137,14 +143,10 @@ export function AppShell({ auth }: { auth: AuthState }) {
       </div>
 
       <footer className="ids-statusbar flex min-h-10 flex-wrap items-center gap-1 border-t border-[#b6a38b] bg-[#e8dfd0] px-2 py-1">
-        {[
-          [Database, "Connect"], [RefreshCw, "Sys Update"], [Keyboard, "HotKey"],
-          [Settings2, "Other"], [Bell, "Events"], [FileClock, "Last Updated"],
-          [ListTodo, "To-Do"], [CircleHelp, "Load Form"],
-        ].map(([Icon, label]) => (
-          <button key={label as string} onClick={() => toast.info((label as string) + " is not connected in this build yet.")}
+        {footerActions.map(([Icon, label]) => (
+          <button key={label} onClick={() => toast.info(label + " is not connected in this build yet.")}
             className="inline-flex h-7 items-center gap-1.5 border border-[#c7b69e] bg-[#f7f2e9] px-2 text-[10px] text-[#574b3e] shadow-[inset_0_1px_0_white] hover:bg-white">
-            <Icon className="size-3.5" />{label as string}
+            <Icon className="size-3.5" />{label}
           </button>
         ))}
         <span className="ml-auto flex items-center gap-1.5 px-2 text-[10px] text-[#6d6256]"><Clock3 className="size-3" />{clock}</span>
