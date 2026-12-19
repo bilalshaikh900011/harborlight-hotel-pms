@@ -63,6 +63,10 @@ export function AppShell({ auth }: { auth: AuthState }) {
 
   function openFunction(label: string) {
     setMobileMenu(false);
+    if (["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin", "Guest Registration"].includes(label)) {
+      void navigate({ to: "/front-office/registration/" });
+      return;
+    }
     if (label === "Reservation Entry" || label === "Amend Reservation") {
       void navigate({ to: "/front-office/reservations" });
       return;
