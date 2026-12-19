@@ -20,8 +20,8 @@ export const Route = createFileRoute("/login")({
     if (context.auth.isAuthenticated) throw redirect({ to: "/dashboard" });
   },
   head: () => createPageHead(
-    "User Login | Global Palace Hotels & Banquets",
-    "Authorised staff login for Global Palace hotel operations.",
+    "User Login | Hotel Management System",
+    "Authorised system login.",
   ),
   component: LoginPage,
 });
@@ -72,8 +72,8 @@ function LoginPage() {
         <header className="flex min-h-[58px] items-center gap-3 border-b border-[#a65b24] bg-[#e77b2c] px-4 py-2 text-white">
           <BrandMark className="size-10 rounded-sm border border-white/40 bg-[#fff4e8] text-[#a84f13]" />
           <div className="min-w-0">
-            <h1 className="truncate text-[13px] font-bold tracking-[0.06em]">GLOBAL PALACE HOTELS & BANQUETS</h1>
-            <p className="text-[10px] tracking-[0.13em] text-[#fff0df]">HYDERABAD · HOTEL MANAGEMENT SYSTEM</p>
+            <h1 className="truncate text-[13px] font-bold tracking-[0.06em]">HOTEL MANAGEMENT SYSTEM</h1>
+            <p className="text-[10px] tracking-[0.13em] text-[#fff0df]">SECURE USER LOGIN</p>
           </div>
         </header>
 
@@ -86,14 +86,14 @@ function LoginPage() {
             <LogIn className="size-4 text-[#a85c22]" />
             <div>
               <h2 className="text-[13px] font-bold text-[#514333]">Please enter your login details</h2>
-              <p className="mt-0.5 text-[10px] text-[#827666]">Access is restricted to authorised hotel staff.</p>
+              <p className="mt-0.5 text-[10px] text-[#827666]">Access is restricted to authorised users.</p>
             </div>
           </div>
 
           <form onSubmit={submit} noValidate className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-[112px_1fr] sm:items-center">
               <Label htmlFor="userId" className="text-[12px] font-semibold text-[#574b3e]">User ID</Label>
-              <Input id="userId" name="userId" type="email" autoComplete="username" placeholder="Enter registered staff User ID"
+              <Input id="userId" name="userId" type="email" autoComplete="username" placeholder="Enter User ID"
                 required disabled={pending} className="h-9 rounded-sm border-[#bfb5a6] bg-white text-[12px] shadow-inner focus-visible:ring-[#c77a3b]" />
             </div>
             <div className="grid gap-2 sm:grid-cols-[112px_1fr] sm:items-center">
@@ -131,7 +131,7 @@ function LoginPage() {
           </form>
         </div>
         <footer className="border-t border-[#d8cdbb] bg-[#eee8dd] px-4 py-2 text-center text-[9px] tracking-[0.08em] text-[#8a7b68]">
-          GLOBAL PALACE HOTELS & BANQUETS · INTERNAL SYSTEM
+          HOTEL MANAGEMENT SYSTEM · INTERNAL SYSTEM
         </footer>
       </section>
     </main>
