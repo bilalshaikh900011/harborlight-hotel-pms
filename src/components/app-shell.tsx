@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "@tanstack/react-router";
-import { Bell, ChevronDown, CircleHelp, Clock3, Database, FileClock, Keyboard, ListTodo, LogOut, RefreshCw, Settings2 } from "lucide-react";
+import { Bell, Boxes, CalendarDays, ChartColumn, ChevronDown, CircleHelp, Clock3, Database, FileClock, Headset, Hotel, Keyboard, ListTodo, LogOut, Megaphone, Phone, RefreshCw, Settings2, Utensils, Users, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import type { AuthState } from "@/lib/auth";
 import { BrandMark } from "./brand-mark";
@@ -21,6 +21,13 @@ const navigation = [
   { label: "Lookups..", key: "lookups", items: ["Room Types", "Room Numbers", "Market Segments", "Sources"] },
   { label: "SMS Setup..", key: "sms", items: ["SMS Templates", "Message History"] },
   { label: "Setup..", key: "setup", items: ["Hotel Configuration", "User Setup", "Rate Codes", "Company / Agent Master"] },
+] as const;
+
+const moduleToolbar = [
+  [Hotel, "Front Office"], [Utensils, "Point of Sale"], [ChartColumn, "Accounts Receivable"],
+  [Megaphone, "Sales & Marketing"], [CalendarDays, "Banquets"], [Phone, "Telephones"],
+  [Boxes, "Materials Management"], [ChartColumn, "F&B Costing"], [Users, "Payroll"],
+  [Wrench, "Maintenance"], [Settings2, "System Administration"],
 ] as const;
 
 const lastUsed = ["Guest Registration", "Reservation Entry", "Room Status", "Guest Management", "Cashier Billing", "Room Floor Plan", "In-house Guest List", "Company Master", "Room Type Master"];
@@ -77,6 +84,15 @@ export function AppShell({ auth }: { auth: AuthState }) {
             <div className="truncate text-[14px] font-bold tracking-[0.08em]">GLOBAL PALACE HOTELS & BANQUETS</div>
             <div className="text-[10px] font-medium tracking-[0.14em] text-[#fff0df]">HYDERABAD · HOTEL MANAGEMENT SYSTEM</div>
           </div>
+        </div>
+        <div className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2 lg:flex">
+          {moduleToolbar.map(([Icon, label], index) => <button type="button" key={label} aria-label={label} title={label}
+            onClick={() => toast.info(label + " module is not connected in this build yet.")}
+            className={cn("flex size-8 shrink-0 items-center justify-center border border-white/20 text-white/90 hover:bg-black/10", index === 0 && "border-white/60 bg-white/20")}>
+            <Icon className="size-4" />
+          </button>)}
+          <button type="button" aria-label="24/7 Support" title="24/7 Support" onClick={() => toast.info("Support integration is not connected yet.")}
+            className="ml-1 flex size-8 shrink-0 items-center justify-center border border-white/30 text-white hover:bg-black/10"><Headset className="size-4" /></button>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
           <span className="hidden xl:inline">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
