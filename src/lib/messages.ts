@@ -1,10 +1,10 @@
 export const en = {
   brand: {
-    name: "Avenor",
+    name: "Global Palace",
     product: "Hotel PMS",
     shortProduct: "PMS",
-    tagline: "Calm control for every stay.",
-    demoProperty: "Demo Hotel",
+    tagline: "Hotel operations, precisely in control.",
+    demoProperty: "Global Palace Hotels & Banquets",
     demoRooms: "40 rooms · Synthetic property",
   },
   common: {
