@@ -10,14 +10,14 @@ export interface AuthUser {
   roles: AppRole[];
 }
 
+/**
+ * Serializable authentication snapshot only.
+ * Do not place callbacks/functions in route beforeLoad data: TanStack Start
+ * serializes that data across the server/client boundary during SSR.
+ */
 export interface AuthState {
   isAuthenticated: boolean;
   user: AuthUser | null;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  hasRole: (role: AppRole) => boolean;
-  hasAnyRole: (roles: AppRole[]) => boolean;
-  hasPermission: (permission: string) => boolean;
 }
 
 const rolePermissions: Record<AppRole, string[]> = {
@@ -29,30 +29,35 @@ const rolePermissions: Record<AppRole, string[]> = {
   viewer: ["operations:read"],
 };
 
-function makeAuthState(user: AuthUser | null): AuthState {
-  const roles = user?.roles ?? [];
-  return {
-    isAuthenticated: user !== null,
-    user,
-    login: async (email, password) => {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-    },
-    logout: async () => {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-    },
-    hasRole: (role) => roles.includes(role),
-    hasAnyRole: (requested) => requested.some((role) => roles.includes(role)),
-    hasPermission: (permission) =>
-      roles.some((role) => {
-        const permissions = rolePermissions[role];
-        return permissions.includes("*") || permissions.includes(permission);
-      }),
-  };
+export function hasRole(user: AuthUser | null, role: AppRole): boolean {
+  return user?.roles.includes(role) ?? false;
 }
 
-export const anonymousAuth = makeAuthState(null);
+export function hasAnyRole(user: AuthUser | null, requested: AppRole[]): boolean {
+  return requested.some((role) => hasRole(user, role));
+}
+
+export function hasPermission(user: AuthUser | null, permission: string): boolean {
+  return (user?.roles ?? []).some((role) => {
+    const permissions = rolePermissions[role];
+    return permissions.includes("*") || permissions.includes(permission);
+  });
+}
+
+export async function loginWithPassword(email: string, password: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+export async function logoutFromSupabase(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+export const anonymousAuth: AuthState = {
+  isAuthenticated: false,
+  user: null,
+};
 
 export async function resolveAuth(): Promise<AuthState> {
   const { data: sessionData } = await supabase.auth.getSession();
@@ -70,13 +75,16 @@ export async function resolveAuth(): Promise<AuthState> {
 
   const email = userData.user.email ?? "";
   const profile = profileResult.data;
-  const roles = (rolesResult.data ?? []).map((row) => row.role);
+  const roles = (rolesResult.data ?? []).map((row) => row.role as AppRole);
 
-  return makeAuthState({
-    id: userId,
-    email,
-    displayName: profile?.display_name ?? email.split("@")[0] ?? "Staff member",
-    locale: profile?.locale === "ur" ? "ur" : "en",
-    roles,
-  });
+  return {
+    isAuthenticated: true,
+    user: {
+      id: userId,
+      email,
+      displayName: profile?.display_name ?? email.split("@")[0] ?? "Staff member",
+      locale: profile?.locale === "ur" ? "ur" : "en",
+      roles,
+    },
+  };
 }
