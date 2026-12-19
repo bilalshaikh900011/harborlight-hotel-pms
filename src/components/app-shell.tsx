@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { DEMO_BUSINESS_DATE } from "@/lib/demo/seed";
 import { formatDemoDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const navigation = [
   { label: "Registrations..", key: "registration", items: ["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin", "Guest Management", "Guest Services"] },
