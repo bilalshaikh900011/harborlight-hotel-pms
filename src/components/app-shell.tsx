@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from "@tanstack/react-router";
 import { Bell, Boxes, CalendarDays, ChartColumn, ChevronDown, CircleHelp, Clock3, Database, FileClock, Headset, Hotel, Keyboard, ListTodo, LogOut, Megaphone, Phone, RefreshCw, Settings2, Utensils, Users, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import type { AuthState } from "@/lib/auth";
+import { logoutFromSupabase } from "@/lib/auth";
 import { BrandMark } from "./brand-mark";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
@@ -54,7 +55,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
 
   async function signOut() {
     try {
-      await auth.logout();
+      await logoutFromSupabase();
       await navigate({ to: "/login" });
     } catch {
       toast.error("Sign-out could not be completed. Please try again.");
