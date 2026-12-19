@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "@tanstack/react-router";
 import { Bell, Boxes, CalendarDays, ChartColumn, ChevronDown, CircleHelp, Clock3, Database, FileClock, Headset, Hotel, Keyboard, ListTodo, LogOut, Megaphone, Phone, RefreshCw, Settings2, Utensils, Users, Wrench } from "lucide-react";
-import { toast } from "sonner";
 import type { AuthState } from "@/lib/auth";
 import { logoutFromSupabase } from "@/lib/auth";
 import { Button } from "./ui/button";
@@ -61,19 +60,6 @@ export function AppShell({ auth }: { auth: AuthState }) {
     }
   }
 
-  function openFunction(label: string) {
-    setMobileMenu(false);
-    if (["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin", "Guest Registration"].includes(label)) {
-      void navigate({ to: "/front-office/registration/" });
-      return;
-    }
-    if (label === "Reservation Entry" || label === "Amend Reservation") {
-      void navigate({ to: "/front-office/reservations" });
-      return;
-    }
-    toast.info(label + " is listed in the application menu. Its workflow will be connected in a later milestone.");
-  }
-
   function toggleGroup(key: string) {
     setExpanded((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
   }
@@ -89,13 +75,11 @@ export function AppShell({ auth }: { auth: AuthState }) {
           </div>
         </div>
         <div className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2 lg:flex">
-          {moduleToolbar.map(([Icon, label], index) => <button type="button" key={label} aria-label={label} title={label}
-            onClick={() => toast.info(label + " module is not connected in this build yet.")}
-            className={cn("flex size-8 shrink-0 items-center justify-center border border-white/20 text-white/90 hover:bg-black/10", index === 0 && "border-white/60 bg-white/20")}>
+          {moduleToolbar.map(([Icon, label], index) => <div key={label} aria-label={label} title={label}
+            className={cn("flex size-8 shrink-0 items-center justify-center border border-white/20 text-white/90", index === 0 && "border-white/60 bg-white/20")}>
             <Icon className="size-4" />
-          </button>)}
-          <button type="button" aria-label="24/7 Support" title="24/7 Support" onClick={() => toast.info("Support integration is not connected yet.")}
-            className="ml-1 flex size-8 shrink-0 items-center justify-center border border-white/30 text-white hover:bg-black/10"><Headset className="size-4" /></button>
+          </div>)}
+          <div aria-label="24/7 Support" title="24/7 Support" className="ml-1 flex size-8 shrink-0 items-center justify-center border border-white/30 text-white"><Headset className="size-4" /></div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
           <span className="hidden xl:inline">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
@@ -127,8 +111,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
                   <span>{group.label}</span><span className="text-[10px] text-[#8b7861]">{isOpen ? "−" : "+"}</span>
                 </button>
                 {isOpen && <div className="ml-3 border-l border-[#c9b89f] pl-2">
-                  {group.items.map((item) => <button type="button" key={item} onClick={() => openFunction(item)}
-                    className="block min-h-8 w-full border-b border-[#ddd2c2] px-2 text-left text-[11px] text-[#5b5044] hover:bg-[#fbf8f2] hover:text-[#9a4d19]">{item}</button>)}
+                  {group.items.map((item) => <div key={item} className="flex min-h-8 w-full items-center border-b border-[#ddd2c2] px-2 text-[11px] text-[#5b5044]">{item}</div>)}
                 </div>}
               </div>
             );
@@ -146,18 +129,16 @@ export function AppShell({ auth }: { auth: AuthState }) {
 
         <aside className="hidden w-[225px] shrink-0 border-l border-[#c5b9a7] bg-[#f0ece4] p-2 xl:block">
           <div className="mb-2 border-b border-[#cfc3b1] px-2 py-2 text-[11px] font-bold tracking-[0.08em] text-[#725a40]">LAST USED</div>
-          {lastUsed.map((label, index) => <button key={label} type="button" onClick={() => openFunction(label)}
-            className="flex min-h-8 w-full items-center gap-2 border-b border-[#e2dbd0] px-2 text-left text-[11px] text-[#51483e] hover:bg-white">
+          {lastUsed.map((label, index) => <div key={label} className="flex min-h-8 w-full items-center gap-2 border-b border-[#e2dbd0] px-2 text-[11px] text-[#51483e]">
             <span className="w-4 text-right text-[10px] text-[#9c7951]">{index + 1}.</span>{label}
-          </button>)}
+          </div>)}
         </aside>
       </div>
 
       <footer className="ids-statusbar flex min-h-10 flex-wrap items-center gap-1 border-t border-[#b6a38b] bg-[#e8dfd0] px-2 py-1">
-        {footerActions.map(([Icon, label]) => <button type="button" key={label} onClick={() => toast.info(label + " is not connected in this build yet.")}
-          className="inline-flex h-7 items-center gap-1.5 border border-[#c7b69e] bg-[#f7f2e9] px-2 text-[10px] text-[#574b3e] shadow-[inset_0_1px_0_white] hover:bg-white">
+        {footerActions.map(([Icon, label]) => <div key={label} className="inline-flex h-7 items-center gap-1.5 border border-[#c7b69e] bg-[#f7f2e9] px-2 text-[10px] text-[#574b3e] shadow-[inset_0_1px_0_white]">
           <Icon className="size-3.5" />{label}
-        </button>)}
+        </div>)}
         <span className="ml-auto flex items-center gap-1.5 px-2 text-[10px] text-[#6d6256]"><Clock3 className="size-3" />{clock}</span>
       </footer>
     </div>
