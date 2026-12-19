@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Activity, BedDouble, BookOpenCheck, CalendarCheck, ClipboardList, DoorOpen, FileText, LogIn, LogOut, MessageSquare, Settings, Users } from "lucide-react";
 import { createPageHead } from "@/lib/page-head";
 
@@ -26,6 +26,7 @@ const functions = [
 ];
 
 function FrontOfficeHome() {
+  const navigate = useNavigate();
   return (
     <section className="p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#d8d4cc] pb-2">
@@ -37,7 +38,13 @@ function FrontOfficeHome() {
       </div>
       <div className="grid gap-x-5 gap-y-1 md:grid-cols-2">
         {functions.map(({ title, icon: Icon }) => <button type="button" key={title}
-          onClick={() => window.alert(title + " is present in the Front Office function list. Its operational window is scheduled for a later build milestone.")}
+          onClick={() => {
+            if (["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin"].includes(title)) {
+              void navigate({ to: "/front-office/registration/" });
+            } else {
+              window.alert(title + " is present in the Front Office function list. Its operational window is scheduled for a later build milestone.");
+            }
+          }}
           className="flex min-h-10 items-center gap-2 border-b border-[#e5e0d7] bg-transparent px-2 text-left hover:bg-[#fff8ee]">
           <Icon className="size-4 shrink-0 text-[#a85c22]" />
           <span className="min-w-0 flex-1 text-[11px] font-medium text-[#484139]">{title}</span>
