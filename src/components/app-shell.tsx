@@ -1,44 +1,36 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, CircleAlert, Menu, Search, X } from "lucide-react";
+import { Bell, CalendarClock, ChevronDown, CircleHelp, Clock3, Database, FileClock, Keyboard, ListTodo, LogOut, Menu, RefreshCw, Settings2, X } from "lucide-react";
 import { toast } from "sonner";
 import type { AuthState } from "@/lib/auth";
 import { BrandMark } from "./brand-mark";
-import { GlobalSearch } from "./global-search";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { navigationItems } from "@/lib/navigation";
-import { DEMO_BUSINESS_DATE, demoTasks } from "@/lib/demo/seed";
+import { DEMO_BUSINESS_DATE } from "@/lib/demo/seed";
 import { formatDemoDate } from "@/lib/format";
 import { t } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
+const mainModules = [
+  "Front Office", "Point of Sale", "Accounts Receivable", "Sales & Marketing",
+  "Banquets", "Telephones", "Materials Management", "F&B Costing",
+  "Payroll", "Maintenance", "System Administration",
+];
+
 export function AppShell({ auth }: { auth: AuthState }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [clock, setClock] = useState("");
+  const [activeModule, setActiveModule] = useState("Front Office");
 
   useEffect(() => {
-    setCollapsed(window.localStorage.getItem("avenor:sidebar-collapsed") === "true");
-    setPreferencesLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (preferencesLoaded) window.localStorage.setItem("avenor:sidebar-collapsed", String(collapsed));
-  }, [collapsed, preferencesLoaded]);
-
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
+    const update = () => setClock(new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "medium",
+    }).format(new Date()));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   async function signOut() {
@@ -50,89 +42,113 @@ export function AppShell({ auth }: { auth: AuthState }) {
     }
   }
 
-  const displayName = auth.user?.displayName ?? t.shell.staffUser;
-  const initials = displayName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-  const role = auth.hasRole("admin") ? t.shell.administrator : auth.user?.roles[0]?.replaceAll("_", " ") ?? t.common.noRole;
+  const displayName = auth.user?.displayName ?? "Staff User";
+  const propertyName = "GLOBAL PALACE HOTELS & BANQUETS";
+  const lastUsed = [
+    "Guest Registration", "Reservation Entry", "Room Status",
+    "Guest Management", "Cashier Billing", "Room Floor Plan",
+    "In-house Guest List", "Company Master", "Room Type Master",
+  ];
 
   return (
-    <div className="min-h-screen bg-background">
-      {mobileOpen ? <button aria-label={t.common.close} className="fixed inset-0 z-30 bg-foreground/40 lg:hidden" onClick={() => setMobileOpen(false)} /> : null}
-      <aside data-print-hidden="true" className={cn("fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200", collapsed ? "lg:w-[72px]" : "lg:w-64", "w-64", mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")}>
-        <div className={cn("flex h-16 shrink-0 items-center border-b border-sidebar-border", collapsed ? "lg:justify-center lg:px-0" : "px-4", "justify-between px-4")}>
-          <Link to="/dashboard" className="flex min-w-0 items-center gap-3" aria-label={`${t.brand.name} ${t.nav.dashboard}`}>
-            <BrandMark />
-            <span className={cn("min-w-0", collapsed && "lg:hidden")}>
-              <span className="block text-[15px] font-semibold tracking-[-0.02em] text-sidebar-accent-foreground">{t.brand.name}</span>
-              <span className="block text-[10px] tracking-[0.12em] text-sidebar-foreground uppercase">{t.brand.product}</span>
-            </span>
-          </Link>
-          <Button variant="ghost" size="icon" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:hidden" onClick={() => setMobileOpen(false)} aria-label={t.common.close}><X /></Button>
-        </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-          <NavSection label={t.nav.overview} collapsed={collapsed}>
-            {navigationItems.filter((item) => item.section === "overview").map((item) => <NavLink key={item.to} item={item} active={pathname === item.to} collapsed={collapsed} onNavigate={() => setMobileOpen(false)} />)}
-          </NavSection>
-          <NavSection label={t.nav.frontOffice} collapsed={collapsed}>
-            {navigationItems.filter((item) => item.section === "frontOffice").map((item) => <NavLink key={item.to} item={item} active={pathname === item.to} collapsed={collapsed} onNavigate={() => setMobileOpen(false)} />)}
-          </NavSection>
-        </nav>
-        <div className="border-t border-sidebar-border p-3">
-          <div className={cn("mb-3 rounded-md border border-sidebar-border bg-sidebar-accent/55 p-3", collapsed && "lg:flex lg:justify-center lg:p-2")} title={t.shell.suitePendingDetail}>
-            <CircleAlert className="size-4 shrink-0 text-sidebar-primary" />
-            <p className={cn("mt-2 text-[11px] leading-4 text-sidebar-foreground", collapsed && "lg:hidden")}>{t.shell.suitePending}</p>
+    <div className="ids-desktop min-h-screen bg-[#e7e3d9] text-[#222]">
+      <header className="ids-titlebar flex min-h-[58px] flex-wrap items-center gap-2 border-b border-[#9c5b25] bg-[#e77b2c] px-3 py-2 text-white shadow-sm">
+        <Button variant="ghost" size="icon" className="text-white hover:bg-black/10 lg:hidden" onClick={() => setMobileMenu((v) => !v)} aria-label="Toggle menu">
+          {mobileMenu ? <X /> : <Menu />}
+        </Button>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <BrandMark className="size-9 rounded-sm border border-white/35 bg-[#fff4e8] text-[#a84f13]" />
+          <div className="min-w-0">
+            <div className="truncate text-[14px] font-bold tracking-[0.08em]">GLOBAL PALACE HOTELS & BANQUETS</div>
+            <div className="text-[10px] font-medium tracking-[0.14em] text-[#fff0df]">HYDERABAD · HOTEL MANAGEMENT SYSTEM</div>
           </div>
-          <Button variant="ghost" className="hidden w-full justify-center text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:flex" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? t.nav.expand : t.nav.collapse}>
-            {collapsed ? <ChevronsRight /> : <><ChevronsLeft /><span>{t.nav.collapse}</span></>}
-          </Button>
         </div>
-      </aside>
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+          <span className="hidden xl:inline">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
+          <span className="hidden md:inline">{clock}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 gap-2 px-2 text-white hover:bg-black/10 hover:text-white">
+                <span className="max-w-32 truncate">{displayName}</span><ChevronDown className="size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>{auth.user?.email ?? displayName}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => void signOut()}><LogOut className="mr-2 size-4" />Sign out</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
 
-      <div className={cn("min-h-screen transition-[padding] duration-200", collapsed ? "lg:pl-[72px]" : "lg:pl-64")}>
-        <header data-print-hidden="true" className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-card px-4 sm:px-5">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t.nav.open}><Menu /></Button>
-          <button onClick={() => setSearchOpen(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-left text-sm text-muted-foreground shadow-xs transition-colors hover:border-input hover:bg-muted/50 sm:max-w-md">
-            <Search className="size-4 shrink-0" /><span className="truncate">{t.shell.globalSearch}</span><kbd className="ml-auto hidden rounded border bg-card px-1.5 py-0.5 text-[10px] md:inline">{t.shell.searchShortcut}</kbd>
+      <nav className="ids-modulebar flex min-h-10 items-center gap-1 overflow-x-auto border-b border-[#b8a58d] bg-[#f4eee4] px-2 py-1">
+        {mainModules.map((module) => (
+          <button key={module} onClick={() => setActiveModule(module)}
+            className={cn("whitespace-nowrap border border-transparent px-3 py-1.5 text-[11px] font-semibold text-[#554a3d] hover:border-[#c8b59b] hover:bg-white/70",
+              activeModule === module && "border-[#c8a77e] bg-white text-[#a84f13] shadow-sm")}>
+            {module}
           </button>
-          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            <div className="mr-1 hidden items-center gap-2 border-r pr-4 xl:flex">
-              <CalendarDays className="size-4 text-muted-foreground" />
-              <div><p className="text-[10px] leading-3 text-muted-foreground">{t.common.businessDate} · {t.common.demo}</p><p className="numeric mt-1 text-xs font-medium">{formatDemoDate(DEMO_BUSINESS_DATE, { weekday: "short" })}</p></div>
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="relative" aria-label={t.shell.notifications}><Bell /><span className="numeric absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-semibold text-primary-foreground">{demoTasks.length}</span></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80">
-                <DropdownMenuLabel>{t.shell.notificationsTitle}</DropdownMenuLabel><DropdownMenuSeparator />
-                {demoTasks.slice(0, 3).map((task) => <DropdownMenuItem key={task.id} className="items-start py-2.5"><span className="mt-1 size-1.5 shrink-0 rounded-full bg-warning" /><span><span className="block text-xs font-medium">Room {task.roomNumber} · {task.title}</span><span className="mt-1 block text-[11px] text-muted-foreground">{task.dueTime} · {t.common.demo}</span></span></DropdownMenuItem>)}
-                <DropdownMenuSeparator /><p className="px-2 py-1.5 text-[11px] leading-4 text-muted-foreground">{t.shell.notificationsEmpty}</p>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-10 gap-2 px-1.5 sm:px-2" aria-label={t.shell.userMenu}><span className="flex size-7 items-center justify-center rounded-md bg-primary text-[11px] font-semibold text-primary-foreground">{initials}</span><span className="hidden max-w-28 truncate text-xs font-medium md:block">{displayName}</span><ChevronDown className="hidden size-3.5 text-muted-foreground sm:block" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel><span className="block truncate">{displayName}</span><span className="mt-1 block truncate text-xs font-normal text-muted-foreground">{auth.user?.email}</span><span className="mt-2 inline-flex rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground capitalize">{role}</span></DropdownMenuLabel>
-                <DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void signOut()}>{t.common.signOut}</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+        ))}
+      </nav>
+
+      <div className="flex min-h-[calc(100vh-140px)]">
+        <aside className={cn("ids-leftnav w-[218px] shrink-0 border-r border-[#c5b9a7] bg-[#e8dfd0] p-2", mobileMenu ? "block" : "hidden lg:block")}>
+          <div className="mb-2 border-b border-[#c6b8a3] px-2 py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6d543a]">{activeModule}</div>
+          {[
+            ["Registrations..", "registration"], ["Reservations..", "reservations"],
+            ["Cashiering..", "cashiering"], ["Day End process..", "dayend"],
+            ["Guest History..", "history"], ["House Keeping..", "housekeeping"],
+            ["Reports..", "reports"], ["Lookups..", "lookups"],
+            ["SMS Setup..", "sms"], ["Setup..", "setup"],
+          ].map(([label, key]) => (
+            <button key={key} onClick={() => {
+              setMobileMenu(false);
+              if (key === "reservations") void navigate({ to: "/front-office/reservations" });
+              else if (key === "registration") toast.info("Registration screen is the next workflow milestone.");
+              else toast.info(label.replace("..", "") + " module is being staged.");
+            }}
+              className="mb-1 flex min-h-9 w-full items-center justify-between border border-transparent px-3 text-left text-[12px] text-[#453b30] hover:border-[#c7b49a] hover:bg-[#f8f4ed]">
+              <span>{label}</span><span className="text-[10px] text-[#8b7861]">›</span>
+            </button>
+          ))}
+        </aside>
+
+        <main className="min-w-0 flex-1 bg-[#f8f8f6]">
+          <div className="flex h-8 items-center justify-between border-b border-[#dedbd4] bg-[#f0eee9] px-3 text-[11px]">
+            <span className="font-semibold text-[#554b40]">{activeModule.toUpperCase()}</span>
+            <span className="text-[#82786b]">Property: Global Palace · {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
           </div>
-        </header>
-        <div data-print-hidden="true" className="flex items-center gap-2 border-b border-warning/20 bg-warning-soft px-4 py-1.5 text-[11px] text-warning-foreground sm:px-6">
-          <span className="rounded border border-warning/30 px-1 py-px text-[9px] font-bold tracking-[0.1em]">{t.common.demo}</span><span>{t.common.demoNotice}</span>
-        </div>
-        <main className="page-enter mx-auto w-full max-w-[1680px] p-4 sm:p-5 lg:p-6"><Outlet /></main>
+          <div className="min-h-[calc(100vh-180px)]">
+            <Outlet />
+          </div>
+        </main>
+
+        <aside className="hidden w-[225px] shrink-0 border-l border-[#c5b9a7] bg-[#f0ece4] p-2 xl:block">
+          <div className="mb-2 border-b border-[#cfc3b1] px-2 py-2 text-[11px] font-bold tracking-[0.08em] text-[#725a40]">LAST USED</div>
+          {lastUsed.map((label, index) => (
+            <button key={label} onClick={() => {
+              if (label === "Reservation Entry") void navigate({ to: "/front-office/reservations" });
+              else toast.info(label + " will be connected as its module is implemented.");
+            }} className="flex min-h-8 w-full items-center gap-2 border-b border-[#e2dbd0] px-2 text-left text-[11px] text-[#51483e] hover:bg-white">
+              <span className="w-4 text-right text-[10px] text-[#9c7951]">{index + 1}.</span>{label}
+            </button>
+          ))}
+        </aside>
       </div>
-      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+
+      <footer className="ids-statusbar flex min-h-10 flex-wrap items-center gap-1 border-t border-[#b6a38b] bg-[#e8dfd0] px-2 py-1">
+        {[
+          [Database, "Connect"], [RefreshCw, "Sys Update"], [Keyboard, "HotKey"],
+          [Settings2, "Other"], [Bell, "Events"], [FileClock, "Last Updated"],
+          [ListTodo, "To-Do"], [CircleHelp, "Load Form"],
+        ].map(([Icon, label]) => (
+          <button key={label as string} onClick={() => toast.info((label as string) + " is not connected in this build yet.")}
+            className="inline-flex h-7 items-center gap-1.5 border border-[#c7b69e] bg-[#f7f2e9] px-2 text-[10px] text-[#574b3e] shadow-[inset_0_1px_0_white] hover:bg-white">
+            <Icon className="size-3.5" />{label as string}
+          </button>
+        ))}
+        <span className="ml-auto flex items-center gap-1.5 px-2 text-[10px] text-[#6d6256]"><Clock3 className="size-3" />{clock}</span>
+      </footer>
     </div>
   );
-}
-
-type NavigationItem = (typeof navigationItems)[number];
-
-function NavSection({ label, collapsed, children }: { label: string; collapsed: boolean; children: React.ReactNode }) {
-  return <section className="mb-5"><h2 className={cn("mb-2 px-3 text-[10px] font-semibold tracking-[0.13em] text-sidebar-foreground/70 uppercase", collapsed && "lg:hidden")}>{label}</h2>{collapsed ? <div className="mb-2 hidden h-px bg-sidebar-border lg:block" /> : null}<div className="space-y-1">{children}</div></section>;
-}
-
-function NavLink({ item, active, collapsed, onNavigate }: { item: NavigationItem; active: boolean; collapsed: boolean; onNavigate: () => void }) {
-  return <Link to={item.to} onClick={onNavigate} title={collapsed ? item.label : undefined} aria-current={active ? "page" : undefined} className={cn("relative flex h-10 items-center gap-3 rounded-md px-3 text-[13px] font-medium transition-colors", active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/65 hover:text-sidebar-accent-foreground", collapsed && "lg:justify-center lg:px-0")}>
-    {active ? <span className="absolute left-0 h-5 w-0.5 rounded-full bg-sidebar-primary" /> : null}<item.icon className="size-[17px] shrink-0" strokeWidth={1.8} /><span className={cn(collapsed && "lg:hidden")}>{item.label}</span>
-  </Link>;
 }
