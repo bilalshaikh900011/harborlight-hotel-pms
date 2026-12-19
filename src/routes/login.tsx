@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createPageHead } from "@/lib/page-head";
 import { t } from "@/lib/messages";
+import { loginWithPassword } from "@/lib/auth";
 
 const credentials = z.object({
   userId: z.string().trim().email("Enter the staff User ID registered with the system."),
@@ -48,7 +49,7 @@ function LoginPage() {
 
     setPending(true);
     try {
-      await auth.login(parsed.data.userId, parsed.data.password);
+      await loginWithPassword(parsed.data.userId, parsed.data.password);
       await router.invalidate();
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
