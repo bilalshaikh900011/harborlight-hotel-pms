@@ -83,14 +83,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Global Palace Hotels & Banquets" },
-      { name: "description", content: "Global Palace hotel management system." },
-      { name: "author", content: "Global Palace Hotels & Banquets" },
-      { property: "og:title", content: "Global Palace Hotels & Banquets" },
-      { property: "og:description", content: "Global Palace hotel management system." },
+      { title: "Hotel Management System" },
+      { name: "description", content: "Hotel management system." },
+      { name: "author", content: "Hotel Management System" },
+      { property: "og:title", content: "Hotel Management System" },
+      { property: "og:description", content: "Hotel management system." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@GlobalPalace" },
+      
     ],
     links: [
       {
