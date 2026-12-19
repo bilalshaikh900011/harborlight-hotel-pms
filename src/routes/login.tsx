@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { ArrowRight, Eye, EyeOff, Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, LogIn, RotateCcw, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { createPageHead } from "@/lib/page-head";
 import { t } from "@/lib/messages";
 
 const credentials = z.object({
-  email: z.string().trim().email(t.auth.emailInvalid),
+  userId: z.string().trim().email("Enter the staff User ID registered with the system."),
   password: z.string().min(1, t.auth.passwordRequired),
 });
 
@@ -18,11 +18,10 @@ export const Route = createFileRoute("/login")({
   beforeLoad: ({ context }) => {
     if (context.auth.isAuthenticated) throw redirect({ to: "/dashboard" });
   },
-  head: () =>
-    createPageHead(
-      "Staff Sign In | Global Palace Hotels & Banquets",
-      "Secure team access to Global Palace hotel operations.",
-    ),
+  head: () => createPageHead(
+    "User Login | Global Palace Hotels & Banquets",
+    "Authorised staff login for Global Palace hotel operations.",
+  ),
   component: LoginPage,
 });
 
@@ -39,10 +38,9 @@ function LoginPage() {
     setError("");
     const form = new FormData(event.currentTarget);
     const parsed = credentials.safeParse({
-      email: form.get("email"),
+      userId: form.get("userId"),
       password: form.get("password"),
     });
-
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? t.auth.signInFailed);
       return;
@@ -50,17 +48,17 @@ function LoginPage() {
 
     setPending(true);
     try {
-      await auth.login(parsed.data.email, parsed.data.password);
+      await auth.login(parsed.data.userId, parsed.data.password);
       await router.invalidate();
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
       setError(
         /invalid login credentials/i.test(message)
-          ? "The email or password is incorrect. Please try again."
+          ? "The User ID or password is incorrect."
           : /email not confirmed/i.test(message)
-            ? "This staff account has not been verified yet. Please contact your administrator."
+            ? "This staff account has not been verified. Contact the system administrator."
             : /network|fetch/i.test(message)
-              ? "We could not reach the sign-in service. Check your connection and try again."
+              ? "The login service could not be reached. Check the connection and try again."
               : t.auth.signInFailed,
       );
       setPending(false);
@@ -68,141 +66,73 @@ function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f5f7] p-3 text-[#182536] sm:p-6 lg:p-8">
-      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] w-full max-w-[1440px] overflow-hidden rounded-[22px] border border-[#e5e8ed] bg-white shadow-[0_24px_80px_rgba(19,35,54,0.10)] sm:min-h-[calc(100vh-3rem)] lg:grid-cols-[1.08fr_0.92fr]">
-        <section className="relative hidden min-h-[720px] flex-col justify-between overflow-hidden bg-[#101e30] p-12 text-white lg:flex xl:p-16">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_18%_15%,rgba(190,157,99,0.22),transparent_38%),radial-gradient(ellipse_at_90%_85%,rgba(57,91,118,0.42),transparent_45%)]" />
-          <div className="absolute -right-36 top-24 size-[520px] rounded-full border border-white/10" />
-          <div className="absolute -right-20 top-40 size-[360px] rounded-full border border-[#c5a56b]/20" />
-          <div className="absolute -right-4 top-56 size-[190px] rounded-full border border-white/10" />
-          <div className="relative z-10 flex items-center gap-3">
-            <BrandMark className="size-12 rounded-xl border border-[#d0b27c]/30 bg-[#c5a56b] text-[#152438]" />
+    <main className="flex min-h-screen items-center justify-center bg-[#e7e3d9] p-3 text-[#332c24]">
+      <section className="w-full max-w-[470px] overflow-hidden border border-[#a99a84] bg-[#f8f6f1] shadow-[0_12px_34px_rgba(54,42,25,0.22)]">
+        <header className="flex min-h-[58px] items-center gap-3 border-b border-[#a65b24] bg-[#e77b2c] px-4 py-2 text-white">
+          <BrandMark className="size-10 rounded-sm border border-white/40 bg-[#fff4e8] text-[#a84f13]" />
+          <div className="min-w-0">
+            <h1 className="truncate text-[13px] font-bold tracking-[0.06em]">GLOBAL PALACE HOTELS & BANQUETS</h1>
+            <p className="text-[10px] tracking-[0.13em] text-[#fff0df]">HYDERABAD · HOTEL MANAGEMENT SYSTEM</p>
+          </div>
+        </header>
+
+        <div className="border-b border-[#d8cdbb] bg-[#eee8dd] px-4 py-2 text-[12px] font-semibold text-[#5d4b37]">
+          User Login
+        </div>
+
+        <div className="px-5 py-6 sm:px-8">
+          <div className="mb-5 flex items-center gap-2 border-b border-[#e0d8cc] pb-3">
+            <LogIn className="size-4 text-[#a85c22]" />
             <div>
-              <p className="text-[15px] font-semibold tracking-[0.16em]">GLOBAL PALACE</p>
-              <p className="mt-0.5 text-[10px] tracking-[0.28em] text-[#cbb78e]">HOTELS & BANQUETS</p>
+              <h2 className="text-[13px] font-bold text-[#514333]">Please enter your login details</h2>
+              <p className="mt-0.5 text-[10px] text-[#827666]">Access is restricted to authorised hotel staff.</p>
             </div>
           </div>
 
-          <div className="relative z-10 max-w-xl pb-10">
-            <div className="mb-6 flex items-center gap-3">
-              <span className="h-px w-10 bg-[#c5a56b]" />
-              <span className="text-[10px] font-semibold tracking-[0.3em] text-[#d4bd91]">PROPERTY OPERATIONS</span>
+          <form onSubmit={submit} noValidate className="space-y-4">
+            <div className="grid gap-2 sm:grid-cols-[112px_1fr] sm:items-center">
+              <Label htmlFor="userId" className="text-[12px] font-semibold text-[#574b3e]">User ID</Label>
+              <Input id="userId" name="userId" type="email" autoComplete="username" placeholder="Enter registered staff User ID"
+                required disabled={pending} className="h-9 rounded-sm border-[#bfb5a6] bg-white text-[12px] shadow-inner focus-visible:ring-[#c77a3b]" />
             </div>
-            <h1 className="max-w-lg text-4xl font-light leading-[1.16] tracking-[-0.035em] xl:text-[52px]">
-              Thoughtful hospitality.
-              <span className="mt-2 block font-semibold text-[#d8c29b]">Precisely managed.</span>
-            </h1>
-            <p className="mt-6 max-w-md text-sm leading-7 text-[#b8c3cf]">
-              A central workspace for the people who make every guest stay feel effortless.
-            </p>
-            <div className="mt-12 grid max-w-md grid-cols-2 gap-4 border-t border-white/15 pt-6">
-              <div>
-                <p className="text-[10px] tracking-[0.2em] text-[#c5a56b]">FRONT OFFICE</p>
-                <p className="mt-2 text-sm text-white/85">Guest journey & room operations</p>
-              </div>
-              <div>
-                <p className="text-[10px] tracking-[0.2em] text-[#c5a56b]">ONE PROPERTY</p>
-                <p className="mt-2 text-sm text-white/85">A connected hotel workspace</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-5 text-[10px] tracking-[0.12em] text-[#9eacbb]">
-            <span>HYDERABAD · PAKISTAN</span>
-            <span>STAFF PORTAL</span>
-          </div>
-        </section>
-
-        <section className="flex min-h-[680px] items-center justify-center px-6 py-12 sm:px-12 lg:px-14 xl:px-20">
-          <div className="w-full max-w-[420px]">
-            <div className="mb-12 flex items-center gap-3 lg:hidden">
-              <BrandMark className="size-11 rounded-xl bg-[#17283d] text-[#d8bd8b]" />
-              <div>
-                <p className="text-sm font-bold tracking-[0.12em]">GLOBAL PALACE</p>
-                <p className="text-[10px] tracking-[0.2em] text-[#9a8056]">HOTELS & BANQUETS</p>
+            <div className="grid gap-2 sm:grid-cols-[112px_1fr] sm:items-center">
+              <Label htmlFor="password" className="text-[12px] font-semibold text-[#574b3e]">Password</Label>
+              <div className="relative">
+                <Input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password"
+                  placeholder="Enter password" required disabled={pending}
+                  className="h-9 rounded-sm border-[#bfb5a6] bg-white pr-10 text-[12px] shadow-inner focus-visible:ring-[#c77a3b]" />
+                <button type="button" onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-[#7c6d5b] hover:text-[#a85c22]">
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
               </div>
             </div>
 
-            <div className="mb-8">
-              <div className="mb-5 inline-flex size-11 items-center justify-center rounded-xl border border-[#e8dfcf] bg-[#faf7f1] text-[#9a8056]">
-                <Fingerprint className="size-5" strokeWidth={1.6} />
-              </div>
-              <p className="mb-3 text-[10px] font-semibold tracking-[0.24em] text-[#9a8056]">SECURE TEAM ACCESS</p>
-              <h2 className="text-[30px] font-semibold tracking-[-0.04em] text-[#17283d] sm:text-[34px]">Welcome back</h2>
-              <p className="mt-3 text-sm leading-6 text-[#738091]">
-                Sign in with your authorised hotel staff account to continue to the operations workspace.
+            {error && <p role="alert" aria-live="polite" className="border border-[#d9aaa2] bg-[#fff3f1] px-3 py-2 text-[11px] leading-5 text-[#973c32]">{error}</p>}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e0d8cc] pt-4">
+              <p className="flex max-w-[230px] items-start gap-1.5 text-[10px] leading-4 text-[#857968]">
+                <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[#9b805e]" />
+                Protected staff access. Credentials are verified securely by the authentication service.
               </p>
-            </div>
-
-            <form className="space-y-5" onSubmit={submit} noValidate>
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs font-semibold text-[#344255]">Work email address</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  placeholder="name@globalpalace.com"
-                  required
-                  disabled={pending}
-                  className="h-12 rounded-lg border-[#dce1e7] bg-white px-4 text-sm shadow-none placeholder:text-[#a7b0bb] focus-visible:border-[#b59a6b] focus-visible:ring-[#b59a6b]/20"
-                />
+              <div className="flex gap-2">
+                <Button type="reset" variant="outline" disabled={pending} onClick={() => setError("")}
+                  className="h-8 rounded-sm border-[#bfb5a6] bg-[#f8f5ef] px-3 text-[11px] text-[#5a4b3b] hover:bg-white">
+                  <RotateCcw className="mr-1.5 size-3.5" />Clear
+                </Button>
+                <Button type="submit" disabled={pending}
+                  className="h-8 rounded-sm border border-[#a65b24] bg-[#d96e25] px-4 text-[11px] font-semibold text-white shadow-sm hover:bg-[#c85f1b]">
+                  {pending ? "Checking…" : "Login"}
+                </Button>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-xs font-semibold text-[#344255]">Password</Label>
-                  <span className="text-[10px] font-medium tracking-wide text-[#9a8056]">AUTHORISED PERSONNEL</span>
-                </div>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="Enter your password"
-                    required
-                    disabled={pending}
-                    className="h-12 rounded-lg border-[#dce1e7] bg-white px-4 pr-12 text-sm shadow-none placeholder:text-[#a7b0bb] focus-visible:border-[#b59a6b] focus-visible:ring-[#b59a6b]/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((value) => !value)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[#8290a0] transition-colors hover:text-[#17283d]"
-                  >
-                    {showPassword ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
-                  </button>
-                </div>
-              </div>
-
-              {error ? (
-                <p role="alert" aria-live="polite" className="rounded-lg border border-[#efd2cf] bg-[#fff6f5] px-3.5 py-3 text-xs leading-5 text-[#a33c35]">
-                  {error}
-                </p>
-              ) : null}
-
-              <Button
-                type="submit"
-                disabled={pending}
-                className="group mt-2 h-12 w-full rounded-lg bg-[#17283d] text-sm font-semibold text-white shadow-[0_8px_18px_rgba(23,40,61,0.16)] transition-all hover:bg-[#223b57] disabled:opacity-70"
-              >
-                {pending ? "Verifying access…" : "Sign in to workspace"}
-                {!pending ? <ArrowRight className="ml-2 size-4 transition-transform group-hover:translate-x-1" /> : null}
-              </Button>
-            </form>
-
-            <div className="mt-8 flex items-start gap-3 border-t border-[#edf0f3] pt-6">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#9a8056]" />
-              <p className="text-[11px] leading-5 text-[#8792a0]">
-                {t.auth.secureAccessDetail} If you need access or a password reset, contact your hotel administrator.
-              </p>
             </div>
-            <p className="mt-10 text-center text-[10px] tracking-[0.12em] text-[#a4acb6]">
-              GLOBAL PALACE HOTELS & BANQUETS <span className="mx-2">·</span> INTERNAL SYSTEM
-            </p>
-          </div>
-        </section>
-      </div>
+          </form>
+        </div>
+        <footer className="border-t border-[#d8cdbb] bg-[#eee8dd] px-4 py-2 text-center text-[9px] tracking-[0.08em] text-[#8a7b68]">
+          GLOBAL PALACE HOTELS & BANQUETS · INTERNAL SYSTEM
+        </footer>
+      </section>
     </main>
   );
 }
