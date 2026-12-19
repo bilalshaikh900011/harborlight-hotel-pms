@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useNavigate } from "@tanstack/react-router";
+import { Outlet, useNavigate, useRouter } from "@tanstack/react-router";
 import { Bell, Boxes, CalendarDays, ChartColumn, ChevronDown, CircleHelp, Clock3, Database, FileClock, Headset, Hotel, Keyboard, ListTodo, LogOut, Megaphone, Phone, RefreshCw, Settings2, Utensils, Users, Wrench } from "lucide-react";
 import type { AuthState } from "@/lib/auth";
 import { logoutFromSupabase } from "@/lib/auth";
@@ -39,6 +39,7 @@ const footerActions = [
 
 export function AppShell({ auth }: { auth: AuthState }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [clock, setClock] = useState("");
   const [expanded, setExpanded] = useState<string[]>(["registration"]);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -55,7 +56,8 @@ export function AppShell({ auth }: { auth: AuthState }) {
   async function signOut() {
     try {
       await logoutFromSupabase();
-      await navigate({ to: "/login" });
+      await router.invalidate();
+      await navigate({ to: "/login", replace: true });
     } catch {
       toast.error("Sign-out could not be completed. Please try again.");
     }
@@ -77,8 +79,8 @@ export function AppShell({ auth }: { auth: AuthState }) {
         </div>
         <div className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2 lg:flex">
           {moduleToolbar.map(([Icon, label], index) => <div key={label} aria-label={label} title={label}
-            className={cn("flex size-8 shrink-0 items-center justify-center border border-white/20 text-white/90", index === 0 && "border-white/60 bg-white/20")}>
-            <Icon className="size-4" />
+            className={cn("flex h-9 min-w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 border border-white/20 px-1 text-white/95", index === 0 && "border-white/60 bg-white/20")}>
+            <Icon className="size-4" /><span className="whitespace-nowrap text-[8px] leading-none">{label}</span>
           </div>)}
           <div aria-label="24/7 Support" title="24/7 Support" className="ml-1 flex size-8 shrink-0 items-center justify-center border border-white/30 text-white"><Headset className="size-4" /></div>
         </div>
