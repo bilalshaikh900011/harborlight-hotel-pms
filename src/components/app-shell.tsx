@@ -12,27 +12,22 @@ import { toast } from "sonner";
 
 const navigation = [
   { label: "Registrations..", key: "registration", items: ["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin", "Guest Management", "Guest Services"] },
-  { label: "Reservations..", key: "reservations", items: ["Reservation Entry", "Quick Booking", "Room Type / Rack Reservations", "Amend Reservation", "Cancel Reservation"] },
+  { label: "Reservations..", key: "reservations", items: ["Room Booking", "Amend Booking", "Cancel Booking", "Room Type Booking", "Room Rack Console", "Reserved Guest Messages", "Assign Guest Rooms", "Retentions-Cancel/No Show", "Close Room Inventory"] },
   { label: "Cashiering..", key: "cashiering", items: ["Cashier Billing", "Invoice by Arrival", "Guest Folio", "Advance / Deposit"] },
-  { label: "Day End Process..", key: "dayend", items: ["Night Audit", "Business Date Closing", "Day End Reports"] },
+  { label: "Day End process..", key: "dayend", items: ["Night Audit", "Business Date Closing", "Day End Reports"] },
   { label: "Guest History..", key: "history", items: ["Guest History", "Guest Profile", "Repeat Guest Search"] },
-  { label: "House Keeping..", key: "housekeeping", items: ["Room Status", "Housekeeping Control", "Out of Order / Service"] },
   { label: "Reports..", key: "reports", items: ["In-house List", "Expected Arrivals", "Expected Departures", "Actual Check-in", "Actual Checkout History", "Forecast", "Tariff for the Day", "FO Cashier Report"] },
   { label: "Lookups..", key: "lookups", items: ["Room Types", "Room Numbers", "Market Segments", "Sources"] },
-  { label: "SMS Setup..", key: "sms", items: ["SMS Templates", "Message History"] },
-  { label: "Setup..", key: "setup", items: ["Hotel Configuration", "User Setup", "Rate Codes", "Company / Agent Master"] },
 ] as const;
 
 const moduleToolbar = [
-  [Hotel, "Front Office"], [Utensils, "Point of Sale"], [ChartColumn, "Accounts Receivable"],
-  [Megaphone, "Sales & Marketing"], [CalendarDays, "Banquets"], [Phone, "Telephones"],
-  [Boxes, "Materials Management"], [ChartColumn, "F&B Costing"], [Users, "Payroll"],
-  [Wrench, "Maintenance"], [Settings2, "System Administration"],
+  [Hotel, "Front Office"], [CalendarDays, "Reservations"], [ChartColumn, "Accounts"], [Users, "Guests"],
+  [Megaphone, "Sales"], [Boxes, "Materials"], [Utensils, "Food & Beverage"], [Phone, "Telephones"],
+  [Wrench, "Maintenance"], [Settings2, "Administration"],
 ] as const;
 
-const lastUsed = ["Guest Registration", "Reservation Entry", "Room Status", "Guest Management", "Cashier Billing", "Room Floor Plan", "In-house Guest List", "Company Master", "Room Type Master"];
 const footerActions = [
-  [Database, "Connect"], [RefreshCw, "Sys Update"], [Keyboard, "HotKey"],
+  [Database, "FX Connect"], [RefreshCw, "Sys Update"], [Keyboard, "HotKey"],
   [Settings2, "Other"], [Bell, "Events"], [FileClock, "Last Updated"],
   [ListTodo, "To-Do"], [CircleHelp, "Load Form"],
 ] as const;
@@ -41,7 +36,6 @@ export function AppShell({ auth }: { auth: AuthState }) {
   const navigate = useNavigate();
   const router = useRouter();
   const [clock, setClock] = useState("");
-  const [expanded, setExpanded] = useState<string[]>(["registration"]);
   const [mobileMenu, setMobileMenu] = useState(false);
 
   useEffect(() => {
@@ -63,34 +57,20 @@ export function AppShell({ auth }: { auth: AuthState }) {
     }
   }
 
-  function toggleGroup(key: string) {
-    setExpanded((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
-  }
-
   const displayName = auth.user?.displayName ?? "";
   return (
     <div className="ids-desktop flex min-h-screen flex-col bg-[#e7e3d9] text-[#222]">
-      <header className="ids-titlebar flex min-h-[58px] flex-wrap items-center gap-2 border-b border-[#9c5b25] bg-[#e77b2c] px-3 py-2 text-white shadow-sm">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="min-w-0">
-            <div className="truncate text-[14px] font-bold tracking-[0.08em]">HOTEL MANAGEMENT SYSTEM</div>
-            <div className="text-[10px] font-medium tracking-[0.14em] text-[#fff0df]">FRONT OFFICE</div>
-          </div>
+      <header className="flex min-h-[48px] items-center justify-between border-b border-[#c9c9c9] bg-[#fafafa] px-3 text-[#303030]">
+        <div className="min-w-0">
+          <div className="truncate text-[13px] font-semibold tracking-tight">GLOBAL PALACE HOTELS &amp; BANQUETS <span className="font-normal text-[#777]">— HOTEL MANAGEMENT SYSTEM</span></div>
+          <div className="flex gap-4 text-[10px] text-[#555]"><span>User</span><span>Info.</span></div>
         </div>
-        <div className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2 lg:flex">
-          {moduleToolbar.map(([Icon, label], index) => <div key={label} aria-label={label} title={label}
-            className={cn("flex h-9 min-w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 border border-white/20 px-1 text-white/95", index === 0 && "border-white/60 bg-white/20")}>
-            <Icon className="size-4" /><span className="whitespace-nowrap text-[8px] leading-none">{label}</span>
-          </div>)}
-          <div aria-label="24/7 Support" title="24/7 Support" className="ml-1 flex size-8 shrink-0 items-center justify-center border border-white/30 text-white"><Headset className="size-4" /></div>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
-          <span className="hidden xl:inline">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
-          <span className="hidden md:inline">{clock}</span>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-[10px] text-[#666] xl:inline">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 gap-2 px-2 text-white hover:bg-black/10 hover:text-white">
-                <span className="max-w-32 truncate">{displayName || auth.user?.email || "Account"}</span><ChevronDown className="size-3.5" />
+              <Button variant="ghost" className="h-8 gap-1 px-2 text-[11px] text-[#444] hover:bg-[#eee]">
+                <span className="max-w-36 truncate">{displayName || auth.user?.email || "User"}</span><ChevronDown className="size-3" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -102,47 +82,63 @@ export function AppShell({ auth }: { auth: AuthState }) {
         </div>
       </header>
 
+      <nav aria-label="Main modules" className="flex min-h-[64px] items-center gap-1 overflow-x-auto border-b border-[#c66b00] bg-[#ff8a00] px-2 shadow-sm">
+        {moduleToolbar.map(([Icon, label], index) => (
+          <div key={label} title={label} aria-label={label}
+            className={cn("flex h-[54px] min-w-[62px] shrink-0 items-center justify-center border-r border-white/15 px-3 text-white/90", index === 0 && "bg-[#e87900] text-white")}>
+            <Icon className="size-7 stroke-[1.8]" />
+          </div>
+        ))}
+        <div title="24/7 Support" className="ml-auto mr-2 flex size-11 shrink-0 items-center justify-center border-2 border-white/70 text-white"><Headset className="size-6" /></div>
+      </nav>
+
       <div className="flex min-h-0 flex-1">
-        <aside className={cn("ids-leftnav w-[226px] shrink-0 overflow-y-auto border-r border-[#c5b9a7] bg-[#e8dfd0] p-2", mobileMenu ? "block" : "hidden lg:block")}>
-          <div className="mb-2 border-b border-[#c6b8a3] px-2 py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6d543a]">Front Office</div>
-          {navigation.map((group) => {
-            const isOpen = expanded.includes(group.key);
-            return (
-              <div key={group.key} className="mb-1">
-                <button type="button" aria-expanded={isOpen} onClick={() => toggleGroup(group.key)}
-                  className={cn("flex min-h-9 w-full items-center justify-between border border-transparent px-3 text-left text-[12px] font-semibold text-[#453b30] hover:border-[#c7b49a] hover:bg-[#f8f4ed]", isOpen && "border-[#d0c0a9] bg-[#f4eee4]")}>
-                  <span>{group.label}</span><span className="text-[10px] text-[#8b7861]">{isOpen ? "−" : "+"}</span>
-                </button>
-                {isOpen && <div className="ml-3 border-l border-[#c9b89f] pl-2">
-                  {group.items.map((item) => <div key={item} className="flex min-h-8 w-full items-center border-b border-[#ddd2c2] px-2 text-[11px] text-[#5b5044]">{item}</div>)}
-                </div>}
-              </div>
-            );
-          })}
+        <aside className={cn("ids-leftnav w-full shrink-0 overflow-y-auto border-r border-[#d5c7ad] bg-[#fbf0d9] lg:block lg:w-[34%]", mobileMenu ? "block" : "hidden")}>
+          <div className="border-b border-[#e7d9bf] px-4 py-3 text-[17px] font-bold text-[#4d4a45] lg:hidden">FRONT OFFICE MENU</div>
+          {navigation.map((group, index) => (
+            <div key={group.key} className={cn("flex min-h-[37px] items-center gap-3 border-b border-white/80 px-4 text-[14px] font-semibold text-[#242424]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
+              <span className="w-5 text-center text-[15px] text-[#746b5e]">{["Ⓡ", "▤", "▣", "◷", "♧", "▧", "⌕"][index]}</span>
+              <span>{group.label}</span>
+            </div>
+          ))}
         </aside>
 
-        <main className="min-w-0 flex-1 bg-[#f8f8f6]">
-          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 border-b border-[#dedbd4] bg-[#f0eee9] px-3 py-1.5 text-[11px]">
-            <button type="button" className="font-semibold text-[#554b40] lg:hidden" onClick={() => setMobileMenu((value) => !value)}>{mobileMenu ? "Hide Navigation" : "Show Navigation"}</button>
-            <span className="hidden font-semibold text-[#554b40] lg:inline">FRONT OFFICE</span>
-            <span className="text-[#82786b]">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
+        <main className="min-w-0 flex-1 bg-white">
+          <div className="flex min-h-10 items-center justify-between border-b border-[#e6e0d6] px-4">
+            <button type="button" className="text-[11px] font-semibold text-[#574b3d] lg:hidden" onClick={() => setMobileMenu((value) => !value)}>{mobileMenu ? "Hide Menu" : "Front Office Menu"}</button>
+            <span className="hidden w-full text-center text-[18px] font-bold text-[#555] lg:block">FRONT OFFICE</span>
+            <span className="text-[10px] text-[#8a8176] lg:hidden">{formatDemoDate(DEMO_BUSINESS_DATE)}</span>
           </div>
-          <div className="min-h-[calc(100vh-110px)]"><Outlet /></div>
+          <div className="min-h-[calc(100vh-162px)]"><Outlet /></div>
         </main>
 
-        <aside className="hidden w-[225px] shrink-0 border-l border-[#c5b9a7] bg-[#f0ece4] p-2 xl:block">
-          <div className="mb-2 border-b border-[#cfc3b1] px-2 py-2 text-[11px] font-bold tracking-[0.08em] text-[#725a40]">LAST USED</div>
-          {lastUsed.map((label, index) => <div key={label} className="flex min-h-8 w-full items-center gap-2 border-b border-[#e2dbd0] px-2 text-[11px] text-[#51483e]">
-            <span className="w-4 text-right text-[10px] text-[#9c7951]">{index + 1}.</span>{label}
-          </div>)}
+        <aside className="hidden w-[28%] shrink-0 border-l border-[#d5c7ad] bg-[#fbf0d9] xl:block">
+          <div className="border-b border-[#e7d9bf] px-4 py-3 text-[17px] font-bold tracking-wide text-[#5c554b]">STATISTICS</div>
+          <div className="grid grid-cols-2">
+            {[
+              ["Expected Arrivals", "—"], ["Expected Departures", "—"],
+              ["Check-in Rooms", "—"], ["Walk-in Rooms", "—"],
+              ["Rooms to sell", "40"], ["Registered complaint", "—"],
+              ["Inhouse Rooms/Guests", "—"], ["Extra Adult/Child", "—"],
+              ["Inhouse Foreign Rooms/Guests", "—"], ["Guest Block", "—"],
+            ].map(([label, value], index) => (
+              <div key={label} className={cn("flex min-h-[88px] flex-col items-center justify-center border-b border-[#d9cbb3] px-2 py-2 text-center", index % 2 === 0 && "border-r border-[#d9cbb3]")}>
+                <span className="mb-3 text-[11px] text-[#49443d]">{label}</span>
+                <span className="text-[23px] font-semibold leading-none text-[#e58a19]">{value}</span>
+              </div>
+            ))}
+          </div>
+          <div className="px-3 py-2 text-center text-[9px] text-[#988b78]">Live operational figures will be connected to PMS data.</div>
         </aside>
       </div>
 
-      <footer className="ids-statusbar flex min-h-10 flex-wrap items-center gap-1 border-t border-[#b6a38b] bg-[#e8dfd0] px-2 py-1">
-        {footerActions.map(([Icon, label]) => <div key={label} className="inline-flex h-7 items-center gap-1.5 border border-[#c7b69e] bg-[#f7f2e9] px-2 text-[10px] text-[#574b3e] shadow-[inset_0_1px_0_white]">
-          <Icon className="size-3.5" />{label}
-        </div>)}
-        <span className="ml-auto flex items-center gap-1.5 px-2 text-[10px] text-[#6d6256]"><Clock3 className="size-3" />{clock}</span>
+      <footer className="flex min-h-[48px] flex-wrap items-center gap-1 border-t border-[#a18d6d] bg-[#9d8968] px-2 py-1">
+        {footerActions.map(([Icon, label]) => (
+          <div key={label} className="inline-flex h-7 items-center gap-1.5 border border-[#d5c6a9] bg-[#f4ead6] px-2 text-[10px] text-[#4e4639] shadow-[inset_0_1px_0_white]">
+            <Icon className="size-3.5" />{label}
+          </div>
+        ))}
+        <span className="ml-auto flex items-center gap-1.5 px-2 text-[10px] text-white"><Clock3 className="size-3" />{clock}</span>
       </footer>
     </div>
   );
