@@ -38,7 +38,9 @@ function FrontOfficeHome() {
       <div className="grid gap-x-5 gap-y-1 md:grid-cols-2">
         {functions.map(({ title, icon: Icon }) => <button type="button" key={title}
           onClick={() => {
-            if (["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin"].includes(title)) {
+            if (title === "Room Floor Plan Display") {
+              void navigate({ to: "/front-office/room-chart" });
+            } else if (["Express Check-in", "Reservation Check-in", "Walk-ins", "Special Rooms Checkin"].includes(title)) {
               void navigate({ to: "/front-office/registration/" });
             } else {
               window.alert(title + " is present in the Front Office function list. Its operational window is scheduled for a later build milestone.");
@@ -49,7 +51,6 @@ function FrontOfficeHome() {
           <span className="min-w-0 flex-1 text-[11px] font-medium text-[#484139]">{title}</span>
         </button>)}
       </div>
-      
     </section>
   );
 }
