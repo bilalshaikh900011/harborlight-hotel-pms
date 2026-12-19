@@ -81,7 +81,7 @@ function LoginPage() {
           </div>
           {error && <p role="alert" aria-live="polite" className="border border-[#e8b5aa] bg-[#fff7f5] px-3 py-2 text-[11px] leading-4 text-[#973c32]">{error}</p>}
           <Button type="submit" disabled={pending} className="h-11 w-full rounded-sm border border-[#cf641d] bg-[#e77b2c] text-[11px] font-bold tracking-[0.1em] text-white shadow-none hover:bg-[#d96d22]">
-            {pending ? "PLEASE WAIT…" : "ACCESS SYSTEM"}
+            {pending ? "PLEASE WAIT…" : "LOGIN"}
           </Button>
         </form>
         <p className="mt-7 text-center text-[10px] text-[#aaa29a]">Authorised Personnel Only</p>
