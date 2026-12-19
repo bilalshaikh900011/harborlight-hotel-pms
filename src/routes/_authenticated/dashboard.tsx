@@ -3,7 +3,7 @@ import { Activity, BedDouble, BookOpenCheck, CalendarCheck, ClipboardList, DoorO
 import { createPageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => createPageHead("Front Office | Global Palace Hotels & Banquets", "Front Office application functions."),
+  head: () => createPageHead("Front Office", "Front Office application functions."),
   component: FrontOfficeHome,
 });
 
@@ -32,9 +32,8 @@ function FrontOfficeHome() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#d8d4cc] pb-2">
         <div>
           <h1 className="text-[15px] font-bold text-[#3d3933]">Front Office</h1>
-          <p className="mt-0.5 text-[11px] text-[#80776b]">Select a function to open its working window.</p>
+          <p className="mt-0.5 text-[11px] text-[#80776b]">Front Office Functions</p>
         </div>
-        <span className="border border-[#d6c6ad] bg-[#fffaf2] px-2 py-1 text-[10px] text-[#85623d]">TRAINING / REVIEW BUILD</span>
       </div>
       <div className="grid gap-x-5 gap-y-1 md:grid-cols-2">
         {functions.map(({ title, icon: Icon }) => <button type="button" key={title}
@@ -50,9 +49,7 @@ function FrontOfficeHome() {
           <span className="min-w-0 flex-1 text-[11px] font-medium text-[#484139]">{title}</span>
         </button>)}
       </div>
-      <div className="mt-5 border border-[#d7d1c6] bg-[#f5f2ec] px-3 py-2 text-[10px] leading-5 text-[#766b5e]">
-        <strong className="text-[#665641]">System note:</strong> This is the application function launcher. Menu entries are being connected one at a time; a visible option is not considered operational until its workflow is implemented and tested.
-      </div>
+      
     </section>
   );
 }
