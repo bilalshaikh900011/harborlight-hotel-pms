@@ -4,7 +4,6 @@ import { Bell, Boxes, CalendarDays, ChartColumn, ChevronDown, CircleHelp, Clock3
 import { toast } from "sonner";
 import type { AuthState } from "@/lib/auth";
 import { logoutFromSupabase } from "@/lib/auth";
-import { BrandMark } from "./brand-mark";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { DEMO_BUSINESS_DATE } from "@/lib/demo/seed";
@@ -79,15 +78,14 @@ export function AppShell({ auth }: { auth: AuthState }) {
     setExpanded((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
   }
 
-  const displayName = auth.user?.displayName ?? "Staff User";
+  const displayName = auth.user?.displayName ?? "";
   return (
     <div className="ids-desktop flex min-h-screen flex-col bg-[#e7e3d9] text-[#222]">
       <header className="ids-titlebar flex min-h-[58px] flex-wrap items-center gap-2 border-b border-[#9c5b25] bg-[#e77b2c] px-3 py-2 text-white shadow-sm">
         <div className="flex min-w-0 items-center gap-2.5">
-          <BrandMark className="size-9 rounded-sm border border-white/35 bg-[#fff4e8] text-[#a84f13]" />
           <div className="min-w-0">
-            <div className="truncate text-[14px] font-bold tracking-[0.08em]">GLOBAL PALACE HOTELS & BANQUETS</div>
-            <div className="text-[10px] font-medium tracking-[0.14em] text-[#fff0df]">HYDERABAD · HOTEL MANAGEMENT SYSTEM</div>
+            <div className="truncate text-[14px] font-bold tracking-[0.08em]">HOTEL MANAGEMENT SYSTEM</div>
+            <div className="text-[10px] font-medium tracking-[0.14em] text-[#fff0df]">FRONT OFFICE</div>
           </div>
         </div>
         <div className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2 lg:flex">
@@ -105,11 +103,11 @@ export function AppShell({ auth }: { auth: AuthState }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 gap-2 px-2 text-white hover:bg-black/10 hover:text-white">
-                <span className="max-w-32 truncate">{displayName}</span><ChevronDown className="size-3.5" />
+                <span className="max-w-32 truncate">{displayName || auth.user?.email || "Account"}</span><ChevronDown className="size-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{auth.user?.email ?? displayName}</DropdownMenuLabel>
+              <DropdownMenuLabel>{auth.user?.email ?? "Account"}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void signOut()}><LogOut className="mr-2 size-4" />Sign out</DropdownMenuItem>
             </DropdownMenuContent>
@@ -141,7 +139,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
           <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 border-b border-[#dedbd4] bg-[#f0eee9] px-3 py-1.5 text-[11px]">
             <button type="button" className="font-semibold text-[#554b40] lg:hidden" onClick={() => setMobileMenu((value) => !value)}>{mobileMenu ? "Hide Navigation" : "Show Navigation"}</button>
             <span className="hidden font-semibold text-[#554b40] lg:inline">FRONT OFFICE</span>
-            <span className="text-[#82786b]">Property: Global Palace · {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
+            <span className="text-[#82786b]">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
           </div>
           <div className="min-h-[calc(100vh-110px)]"><Outlet /></div>
         </main>
