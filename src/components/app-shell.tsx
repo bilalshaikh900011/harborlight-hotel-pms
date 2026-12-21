@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useNavigate, useRouter } from "@tanstack/react-router";
+import { Outlet, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { Bell, Boxes, CalendarDays, ChartColumn, ChevronDown, CircleHelp, Clock3, Database, FileClock, Headset, Hotel, Keyboard, ListTodo, LogOut, Megaphone, Phone, RefreshCw, Settings2, Utensils, Users, Wrench } from "lucide-react";
 import type { AuthState } from "@/lib/auth";
 import { logoutFromSupabase } from "@/lib/auth";
@@ -34,6 +34,8 @@ const footerActions = [
 
 export function AppShell({ auth }: { auth: AuthState }) {
   const navigate = useNavigate();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const isDashboard = pathname === "/dashboard";
   const router = useRouter();
   const [clock, setClock] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -93,7 +95,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
       </nav>
 
       <div className="flex min-h-0 flex-1">
-        <aside className={cn("ids-leftnav w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[34%]", mobileMenu ? "block" : "hidden")}>
+        {!isDashboard && <aside className={cn("ids-leftnav w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[34%]", mobileMenu ? "block" : "hidden")}>
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold text-[#4d4a45] lg:hidden">FRONT OFFICE MENU</div>
           {navigation.map((group, index) => (
             <div key={group.key} className={cn("flex min-h-[37px] items-center gap-3 border-b border-[#fffdf8] px-4 text-[14px] font-semibold text-[#242424]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
@@ -104,7 +106,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
         </aside>
 
         <main className="min-w-0 flex-1 bg-white">
-          <div className="flex min-h-10 items-center justify-between border-b border-[#e6e0d6] px-4">
+          {!isDashboard && <div className="flex min-h-10 items-center justify-between border-b border-[#e6e0d6] px-4">
             <button type="button" className="text-[11px] font-semibold text-[#574b3d] lg:hidden" onClick={() => setMobileMenu((value) => !value)}>{mobileMenu ? "Hide Menu" : "Front Office Menu"}</button>
             <span className="hidden w-full text-center text-[18px] font-bold text-[#555] lg:block">FRONT OFFICE</span>
             <span className="text-[10px] text-[#8a8176] lg:hidden">{formatDemoDate(DEMO_BUSINESS_DATE)}</span>
@@ -112,7 +114,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
           <div className="min-h-[calc(100vh-162px)]"><Outlet /></div>
         </main>
 
-        <aside className="hidden w-[28%] shrink-0 border-l border-[#d8cfbd] bg-[#f7f1e5] xl:block">
+        {!isDashboard && <aside className="hidden w-[28%] shrink-0 border-l border-[#d8cfbd] bg-[#f7f1e5] xl:block">
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold tracking-wide text-[#5c554b]">STATISTICS</div>
           <div className="grid grid-cols-2">
             {[
