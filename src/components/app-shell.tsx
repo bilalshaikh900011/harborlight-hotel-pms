@@ -39,6 +39,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
   const router = useRouter();
   const [clock, setClock] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [stats, setStats] = useState({ arrivals: 0, departures: 0, checkIns: 0, walkIns: 0, roomsToSell: 40, inhouseGuests: 0, extraChildren: 0 });
 
   useEffect(() => {
     const update = () => setClock(new Intl.DateTimeFormat("en-GB", {
@@ -49,6 +50,28 @@ export function AppShell({ auth }: { auth: AuthState }) {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const refresh = () => {
+      try {
+        const rows = JSON.parse(window.localStorage.getItem("global-palace-pms-reservations-v1") ?? "[]") as Array<{ arrival?: string; departure?: string; status?: string; adults?: number; children?: number; walkIn?: boolean }>;
+        const businessDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+        const inhouse = rows.filter(row => row.status === "Checked-in");
+        setStats({
+          arrivals: rows.filter(row => row.status === "Confirmed" && row.arrival === businessDate).length,
+          departures: inhouse.filter(row => row.departure === businessDate).length,
+          checkIns: inhouse.length,
+          walkIns: inhouse.filter(row => row.walkIn).length,
+          roomsToSell: Math.max(0, 40 - inhouse.length),
+          inhouseGuests: inhouse.reduce((sum, row) => sum + Number(row.adults ?? 0) + Number(row.children ?? 0), 0),
+          extraChildren: inhouse.reduce((sum, row) => sum + Number(row.children ?? 0), 0),
+        });
+      } catch { /* Keep last valid statistics if local demo data is malformed. */ }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 2500);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, []);
   async function signOut() {
     try {
       await logoutFromSupabase();
@@ -118,12 +141,11 @@ export function AppShell({ auth }: { auth: AuthState }) {
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold tracking-wide text-[#5c554b]">STATISTICS</div>
           <div className="grid grid-cols-2">
             {[
-              ["Expected Arrivals", "—"], ["Expected Departures", "—"],
-              ["Check-in Rooms", "—"], ["Walk-in Rooms", "—"],
-              ["Rooms to sell", "40"], ["Registered complaint", "—"],
-              ["Inhouse Rooms/Guests", "—"], ["Extra Adult/Child", "—"],
-              ["Inhouse Foreign Rooms/Guests", "—"], ["Guest Block", "—"],
-            ].map(([label, value], index) => (
+              ["Expected Arrivals", String(stats.arrivals)], ["Expected Departures", String(stats.departures)],
+              ["Check-in Rooms", String(stats.checkIns)], ["Walk-in Rooms", String(stats.walkIns)],
+              ["Rooms to sell", String(stats.roomsToSell)], ["Registered complaint", "0"],
+              ["Inhouse Rooms/Guests", `${stats.checkIns} / ${stats.inhouseGuests}`], ["Extra Adult/Child", `0 / ${stats.extraChildren}`],
+              ["Inhouse Foreign Rooms/Guests", "0 / 0"], ["Guest Block", "0"],            ].map(([label, value], index) => (
               <div key={label} className={cn("flex min-h-[88px] flex-col items-center justify-center border-b border-[#ddd2bd] px-2 py-2 text-center", index % 2 === 0 && "border-r border-[#ddd2bd]")}>
                 <span className="mb-3 text-[11px] text-[#49443d]">{label}</span>
                 <span className="text-[23px] font-semibold leading-none text-[#e58a19]">{value}</span>
