@@ -2,8 +2,8 @@ import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createPageHead } from "@/lib/page-head";
 import {
-  BadgeCheck, BookOpen, CalendarCheck, ClipboardList, ConciergeBell, CreditCard,
-  FileBarChart, FileCog, History, House, MessageSquare, Search, Settings, UserRound,
+  BadgeCheck, CalendarCheck, ClipboardList, ConciergeBell, CreditCard,
+  FileBarChart, History, House, MessageSquare, Search, Settings,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -60,9 +60,6 @@ function FrontOfficeHome() {
     }
     setNotice(label + " is listed in the Front Office menu. Its operational screen is not connected yet.");
   }
-
-  const activeSection = sections.find((section) => section.id === active) ?? sections[0];
-  const ActiveIcon = activeSection.icon;
 
   return (
     <section className="min-h-[calc(100vh-112px)] bg-white text-[#333]">
