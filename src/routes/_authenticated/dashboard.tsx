@@ -57,7 +57,7 @@ function FrontOfficeHome() {
       return;
     }
     if (label === "Room Status") {
-      void navigate({ to: "/front-office/room-status" });
+      setNotice("Room Status is reserved for the dedicated IDS reference workflow and will be added after its final room-status specification.");
       return;
     }
     setNotice(label + " is shown in the IDS-style menu. Its operational screen is not yet connected.");
