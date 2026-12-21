@@ -12,7 +12,7 @@ type RoomType = "STT" | "DLX" | "DTQ" | "SUT" | "STW";
 type Status = "Vacant" | "Reservation" | "Occupied" | "Dirty" | "Out of Order" | "Out of Service" | "Mask Guest" | "Expected Departure" | "Inspect";
 type Room = { number: string; floor: string; block: string; type: RoomType; status: Status; guest: string };
 
-const roomTypes: RoomType[] = ["STT", "DLX", "DTQ", "SUT", "STW"];
+const roomTypes: RoomType[] = ["STT", "DLX", "DTQ", "DLX", "SUT", "DLX", "DLX", "DTQ", "DLX", "STW"];
 const statusOrder: Status[] = ["Vacant", "Reservation", "Occupied", "Dirty", "Out of Order", "Out of Service", "Mask Guest", "Expected Departure", "Inspect"];
 const statusMeta: Record<Status, { short: string; tile: string; legend: string }> = {
   Vacant: { short: "V", tile: "bg-[#35b84a] text-[#172b18]", legend: "bg-[#35b84a]" },
