@@ -97,7 +97,7 @@ function ReservationsPage() {
   function startWalkIn() { resetForm(); setForm(old => ({ ...old, walkIn: true, arrival: today(), departure: tomorrow() })); setMode("form"); }
   function startEdit(record: Reservation) {
     setEditingId(record.id);
-    setForm({ guestName:record.guestName, mobile:record.mobile, email:record.email, arrival:record.arrival, departure:record.departure, roomType:record.roomType, adults:String(record.adults), children:String(record.children), rateCode:record.rateCode, singleRate:String(record.singleRate || ""), doubleRate:String(record.doubleRate || ""), meals:record.meals, company:record.company, billing:record.billing, remarks:record.remarks });
+    setForm({ guestName:record.guestName, mobile:record.mobile, email:record.email, arrival:record.arrival, departure:record.departure, roomType:record.roomType, adults:String(record.adults), children:String(record.children), rateCode:record.rateCode, singleRate:String(record.singleRate || ""), doubleRate:String(record.doubleRate || ""), meals:record.meals, company:record.company, billing:record.billing, remarks:record.remarks, walkIn: Boolean(record.walkIn) });
     setMode("form"); setMessage("");
   }
   function saveBooking() {
@@ -109,11 +109,12 @@ function ReservationsPage() {
       arrival:form.arrival, departure:form.departure, roomType:form.roomType,
       adults:Number(form.adults), children:Number(form.children), rateCode:form.rateCode.trim() || "BAR",
       singleRate:Number(form.singleRate)||0, doubleRate:Number(form.doubleRate)||0, meals:form.meals,
-      company:form.company.trim(), billing:form.billing, remarks:form.remarks.trim(),
+      company:form.company.trim(), billing:form.billing, remarks:form.remarks.trim(), walkIn: form.walkIn,
       status: editing?.status ?? "Confirmed",
     };
     setRecords(old => editingId ? old.map(r => r.id === editingId ? item : r) : [item, ...old]);
-    setMessage(editingId ? "Reservation amended successfully." : "Reservation saved successfully.");
+    setMessage(editingId ? "Reservation amended successfully." : form.walkIn ? "Walk-in record created. Assign a room to complete check-in." : "Reservation saved successfully.");
+    if (!editingId && form.walkIn) { setAssigning(item); setSelectedRoom(availableRooms[0] ?? ""); }
     setMode("list"); setEditingId(null);
   }
   function cancelBooking(record: Reservation) {
