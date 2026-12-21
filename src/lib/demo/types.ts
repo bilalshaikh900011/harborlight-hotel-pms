@@ -1,4 +1,4 @@
-export type RoomTypeCode = "STT" | "DLX" | "DTQ" | "STW";
+export type RoomTypeCode = "STT" | "DLX" | "DTQ" | "SUT" | "STW";
 export type RoomCondition = "clean" | "dirty" | "out_of_order" | "out_of_service";
 export type RoomStatus =
   | "occupied_clean"
