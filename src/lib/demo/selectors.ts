@@ -14,6 +14,7 @@ export const roomTypeLabels = {
   DLX: "Deluxe King · 1 king bed",
   DTQ: "Twin Queen · 2 queen beds",
   STW: "Twin · 2 single beds",
+  SUT: "Suite",
 } as const;
 
 const guestById = new Map(demoGuests.map((guest) => [guest.id, guest]));
