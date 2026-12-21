@@ -131,7 +131,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
             ))}
           </div>
           <div className="px-3 py-2 text-center text-[9px] text-[#988b78]">Live operational figures will be connected to PMS data.</div>
-        </aside>
+        </aside>}
       </div>
 
       <footer className="flex min-h-[48px] flex-wrap items-center gap-1 border-t border-[#a18d6d] bg-[#9d8968] px-2 py-1">
