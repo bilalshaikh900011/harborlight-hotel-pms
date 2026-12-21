@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { CalendarDays, Check, FileText, Pencil, Plus, Search, XCircle, LogIn, LogOut, ScrollText } from "lucide-react";
 import { createPageHead } from "@/lib/page-head";
 
@@ -32,6 +32,7 @@ const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); retur
 const newId = () => "GP-" + Date.now().toString().slice(-8);
 
 function ReservationsPage() {
+  const { auth } = useRouteContext({ from: "/_authenticated" });
   const [records, setRecords] = useState<Reservation[]>([]);
   const [rates, setRates] = useState<Rate[]>(blankRates);
   const [audit, setAudit] = useState<AuditEvent[]>([]);
@@ -71,6 +72,9 @@ function ReservationsPage() {
   useEffect(() => {
     if (loaded) window.localStorage.setItem(RATE_KEY, JSON.stringify(rates));
   }, [rates, loaded]);
+  useEffect(() => {
+    if (loaded) window.localStorage.setItem(AUDIT_KEY, JSON.stringify(audit));
+  }, [audit, loaded]);
 
   const filtered = useMemo(() => records.filter(r =>
     (statusFilter === "ALL" || r.status === statusFilter) &&
@@ -78,7 +82,12 @@ function ReservationsPage() {
   ).sort((a,b) => b.createdAt.localeCompare(a.createdAt)), [records, query, statusFilter]);
 
   const nights = Math.max(0, Math.round((new Date(form.departure + "T12:00:00").getTime() - new Date(form.arrival + "T12:00:00").getTime()) / 86400000));
-  const editing = records.find(r => r.id === editingId);\n  const occupiedRooms = records.filter(r => r.status === "Checked-in" && r.roomNumber).map(r => r.roomNumber as string);\n  const availableRooms = roomNumbers.filter(room => !occupiedRooms.includes(room));\n  function logEvent(reservationId: string, action: string, detail: string) {\n    setAudit(old => [{ id: crypto.randomUUID(), reservationId, action, actor: "Current signed-in staff", at: new Date().toISOString(), detail }, ...old]);\n  }
+  const editing = records.find(r => r.id === editingId);
+  const occupiedRooms = records.filter(r => r.status === "Checked-in" && r.roomNumber).map(r => r.roomNumber as string);
+  const availableRooms = roomNumbers.filter(room => !occupiedRooms.includes(room));
+  function logEvent(reservationId: string, action: string, detail: string) {
+    setAudit(old => [{ id: crypto.randomUUID(), reservationId, action, actor: auth.user?.displayName || auth.user?.email || "Staff user", at: new Date().toISOString(), detail }, ...old]);
+  }
 
   function resetForm() {
     setForm({ guestName:"", mobile:"", email:"", arrival:today(), departure:tomorrow(), roomType:"DLX", adults:"1", children:"0", rateCode:"BAR", singleRate:"", doubleRate:"", meals:[], company:"", billing:"Self Payment", remarks:"" });
@@ -112,7 +121,28 @@ function ReservationsPage() {
     setRecords(old => old.map(r => r.id === record.id ? { ...r, status:"Cancelled" } : r));
     setMessage("Reservation " + record.id + " cancelled.");
   }
-  function beginCheckIn(record: Reservation) {\n    if (record.status !== "Confirmed") return;\n    setAssigning(record);\n    setSelectedRoom(availableRooms[0] ?? "");\n  }\n  function confirmCheckIn() {\n    if (!assigning || !selectedRoom) { setMessage("Select an available room before check-in."); return; }\n    if (occupiedRooms.includes(selectedRoom)) { setMessage("That room is already occupied. Select another room."); return; }\n    const at = new Date().toISOString();\n    setRecords(old => old.map(r => r.id === assigning.id ? { ...r, status: "Checked-in", roomNumber: selectedRoom, checkedInAt: at } : r));\n    logEvent(assigning.id, "CHECK-IN", `${assigning.guestName} · Room ${selectedRoom}`);\n    setAssigning(null); setMessage(`${assigning.guestName} checked in to ${selectedRoom}.`);\n  }\n  function checkOut(record: Reservation) {\n    if (record.status !== "Checked-in") return;\n    if (!window.confirm(`Confirm checkout for ${record.guestName} from room ${record.roomNumber ?? "—"}?`)) return;\n    const at = new Date().toISOString();\n    setRecords(old => old.map(r => r.id === record.id ? { ...r, status: "Checked-out", checkedOutAt: at } : r));\n    logEvent(record.id, "CHECK-OUT", `${record.guestName} · Room ${record.roomNumber ?? "—"}`);\n    setMessage(`${record.guestName} checked out. Room ${record.roomNumber ?? ""} is now awaiting housekeeping status update.`);\n  }\n  function openRates() { setRateDraft(rates.map(r => ({...r}))); setShowRates(true); }
+  function beginCheckIn(record: Reservation) {
+    if (record.status !== "Confirmed") return;
+    setAssigning(record);
+    setSelectedRoom(availableRooms[0] ?? "");
+  }
+  function confirmCheckIn() {
+    if (!assigning || !selectedRoom) { setMessage("Select an available room before check-in."); return; }
+    if (occupiedRooms.includes(selectedRoom)) { setMessage("That room is already occupied. Select another room."); return; }
+    const at = new Date().toISOString();
+    setRecords(old => old.map(r => r.id === assigning.id ? { ...r, status: "Checked-in", roomNumber: selectedRoom, checkedInAt: at } : r));
+    logEvent(assigning.id, "CHECK-IN", `${assigning.guestName} · Room ${selectedRoom}`);
+    setAssigning(null); setMessage(`${assigning.guestName} checked in to ${selectedRoom}.`);
+  }
+  function checkOut(record: Reservation) {
+    if (record.status !== "Checked-in") return;
+    if (!window.confirm(`Confirm checkout for ${record.guestName} from room ${record.roomNumber ?? "—"}?`)) return;
+    const at = new Date().toISOString();
+    setRecords(old => old.map(r => r.id === record.id ? { ...r, status: "Checked-out", checkedOutAt: at } : r));
+    logEvent(record.id, "CHECK-OUT", `${record.guestName} · Room ${record.roomNumber ?? "—"}`);
+    setMessage(`${record.guestName} checked out. Room ${record.roomNumber ?? ""} is now awaiting housekeeping status update.`);
+  }
+  function openRates() { setRateDraft(rates.map(r => ({...r}))); setShowRates(true); }
   function saveRates() { setRates(rateDraft); setShowRates(false); setMessage("Rate information saved."); }
   function selectRoomType(value: string) {
     const rate = rates.find(r => r.code === value);
@@ -126,7 +156,8 @@ function ReservationsPage() {
           <div><h1 className="text-[15px] font-semibold">{mode === "form" ? (editingId ? "Amend Room Booking" : "Room Booking") : "Room Booking / Reservation Register"}</h1><p className="text-[10px] text-[#766a55]">GLOBAL PALACE HOTELS &amp; BANQUETS · FRONT OFFICE</p></div>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startNew} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><Plus className="size-3.5"/> New Booking</button>
-            <button type="button" onClick={()=>setShowAudit(true)} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><ScrollText className="size-3.5"/> Audit Trail</button>\n            <button type="button" onClick={openRates} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><FileText className="size-3.5"/> Rate Information</button>
+            <button type="button" onClick={()=>setShowAudit(true)} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><ScrollText className="size-3.5"/> Audit Trail</button>
+            <button type="button" onClick={openRates} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><FileText className="size-3.5"/> Rate Information</button>
           </div>
         </header>
 
@@ -176,7 +207,10 @@ function ReservationsPage() {
         {message && <div role="status" className="border-t border-[#d8c8a8] bg-[#fff8e9] px-3 py-2 text-[11px] text-[#655333]">{message}</div>}
       </div>
 
-\n      {assigning && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-md border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Room Assignment &amp; Check-in</header><div className="space-y-3 p-4"><div className="text-[11px] text-[#625743]">Guest: <strong>{assigning.guestName}</strong> · Category: <strong>{assigning.roomType}</strong></div><label className="flex flex-col gap-1 text-[11px] font-semibold">Available Room<select value={selectedRoom} onChange={e=>setSelectedRoom(e.target.value)} className="h-9 border border-[#b6aa96] bg-white px-2 font-normal"><option value="">Select Room</option>{availableRooms.map(room=><option key={room} value={room}>{room}</option>)}</select></label>{availableRooms.length===0 && <p className="text-[11px] text-[#a43f31]">No rooms are currently available for assignment.</p>}<p className="text-[10px] text-[#786d5b]">Demo room numbers R01–R40 are temporary until the hotel's actual room-number/category mapping is configured.</p><div className="flex justify-end gap-2"><button type="button" onClick={()=>setAssigning(null)} className="h-8 border border-[#b5a78f] bg-white px-3 text-[11px]">Cancel</button><button type="button" disabled={!selectedRoom} onClick={confirmCheckIn} className="h-8 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white disabled:opacity-50">Confirm Check-in</button></div></div></div></div>}\n      {showAudit && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="max-h-[85vh] w-full max-w-4xl overflow-auto border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="sticky top-0 flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Reservation Audit Trail <button type="button" onClick={()=>setShowAudit(false)} aria-label="Close"><XCircle className="size-4"/></button></header><div className="overflow-x-auto p-3"><table className="w-full min-w-[650px] border-collapse text-left text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Date / Time","Booking No.","Action","User","Details"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2">{h}</th>)}</tr></thead><tbody>{audit.map(e=><tr key={e.id}><td className="border border-[#e0d8c9] px-2 py-2">{new Date(e.at).toLocaleString()}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.reservationId}</td><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{e.action}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.actor}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.detail}</td></tr>)}</tbody></table>{audit.length===0 && <p className="py-8 text-center text-[11px] text-[#786d5b]">No audit events recorded yet.</p>}</div></div></div>}\n      {showRates && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-2xl border border-[#95866c] bg-[#fffefa] shadow-2xl">
+
+      {assigning && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-md border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Room Assignment &amp; Check-in</header><div className="space-y-3 p-4"><div className="text-[11px] text-[#625743]">Guest: <strong>{assigning.guestName}</strong> · Category: <strong>{assigning.roomType}</strong></div><label className="flex flex-col gap-1 text-[11px] font-semibold">Available Room<select value={selectedRoom} onChange={e=>setSelectedRoom(e.target.value)} className="h-9 border border-[#b6aa96] bg-white px-2 font-normal"><option value="">Select Room</option>{availableRooms.map(room=><option key={room} value={room}>{room}</option>)}</select></label>{availableRooms.length===0 && <p className="text-[11px] text-[#a43f31]">No rooms are currently available for assignment.</p>}<p className="text-[10px] text-[#786d5b]">Demo room numbers R01–R40 are temporary until the hotel's actual room-number/category mapping is configured.</p><div className="flex justify-end gap-2"><button type="button" onClick={()=>setAssigning(null)} className="h-8 border border-[#b5a78f] bg-white px-3 text-[11px]">Cancel</button><button type="button" disabled={!selectedRoom} onClick={confirmCheckIn} className="h-8 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white disabled:opacity-50">Confirm Check-in</button></div></div></div></div>}
+      {showAudit && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="max-h-[85vh] w-full max-w-4xl overflow-auto border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="sticky top-0 flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Reservation Audit Trail <button type="button" onClick={()=>setShowAudit(false)} aria-label="Close"><XCircle className="size-4"/></button></header><div className="overflow-x-auto p-3"><table className="w-full min-w-[650px] border-collapse text-left text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Date / Time","Booking No.","Action","User","Details"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2">{h}</th>)}</tr></thead><tbody>{audit.map(e=><tr key={e.id}><td className="border border-[#e0d8c9] px-2 py-2">{new Date(e.at).toLocaleString()}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.reservationId}</td><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{e.action}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.actor}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.detail}</td></tr>)}</tbody></table>{audit.length===0 && <p className="py-8 text-center text-[11px] text-[#786d5b]">No audit events recorded yet.</p>}</div></div></div>}
+      {showRates && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-2xl border border-[#95866c] bg-[#fffefa] shadow-2xl">
         <header className="flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Rate Information <button type="button" onClick={()=>setShowRates(false)} aria-label="Close"><XCircle className="size-4"/></button></header>
         <div className="p-3"><p className="mb-2 text-[10px] text-[#786d5b]">Configure demo rates by room category. These values are used to prefill the booking form and are not official hotel tariffs until confirmed.</p>
           <div className="overflow-x-auto"><table className="w-full min-w-[480px] border-collapse text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Room Type","Rate Description","Single Rate","Double Rate"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2 text-left">{h}</th>)}</tr></thead><tbody>{rateDraft.map((r,i)=><tr key={r.code}><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.code}</td><td className="border border-[#e0d8c9] p-1"><input value={r.description} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,description:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.single} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,single:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.double} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,double:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td></tr>)}</tbody></table></div>
