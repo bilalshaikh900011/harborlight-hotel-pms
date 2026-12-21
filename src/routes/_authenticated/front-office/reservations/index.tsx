@@ -16,7 +16,7 @@ type Reservation = {
   arrival: string; departure: string; roomType: string; adults: number; children: number;
   rateCode: string; singleRate: number; doubleRate: number; meals: string[];
   company: string; billing: Billing; remarks: string; status: BookingStatus;
-  roomNumber?: string; checkedInAt?: string; checkedOutAt?: string;
+  roomNumber?: string; checkedInAt?: string; checkedOutAt?: string; walkIn?: boolean;
 };
 type Rate = { code: string; description: string; single: string; double: string };
 const STORAGE_KEY = "global-palace-pms-reservations-v1";
@@ -50,7 +50,7 @@ function ReservationsPage() {
     guestName: "", mobile: "", email: "", arrival: today(), departure: tomorrow(),
     roomType: "DLX", adults: "1", children: "0", rateCode: "BAR",
     singleRate: "", doubleRate: "", meals: [] as string[], company: "",
-    billing: "Self Payment" as Billing, remarks: "",
+    billing: "Self Payment" as Billing, remarks: "", walkIn: false,
   });
   const [message, setMessage] = useState("");
 
@@ -94,6 +94,7 @@ function ReservationsPage() {
     setEditingId(null); setMessage("");
   }
   function startNew() { resetForm(); setMode("form"); }
+  function startWalkIn() { resetForm(); setForm(old => ({ ...old, walkIn: true, arrival: today(), departure: tomorrow() })); setMode("form"); }
   function startEdit(record: Reservation) {
     setEditingId(record.id);
     setForm({ guestName:record.guestName, mobile:record.mobile, email:record.email, arrival:record.arrival, departure:record.departure, roomType:record.roomType, adults:String(record.adults), children:String(record.children), rateCode:record.rateCode, singleRate:String(record.singleRate || ""), doubleRate:String(record.doubleRate || ""), meals:record.meals, company:record.company, billing:record.billing, remarks:record.remarks });
@@ -156,6 +157,7 @@ function ReservationsPage() {
           <div><h1 className="text-[15px] font-semibold">{mode === "form" ? (editingId ? "Amend Room Booking" : "Room Booking") : "Room Booking / Reservation Register"}</h1><p className="text-[10px] text-[#766a55]">GLOBAL PALACE HOTELS &amp; BANQUETS · FRONT OFFICE</p></div>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startNew} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><Plus className="size-3.5"/> New Booking</button>
+            <button type="button" onClick={startWalkIn} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><LogIn className="size-3.5"/> Walk-in</button>
             <button type="button" onClick={()=>setShowAudit(true)} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><ScrollText className="size-3.5"/> Audit Trail</button>
             <button type="button" onClick={openRates} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><FileText className="size-3.5"/> Rate Information</button>
           </div>
@@ -179,7 +181,8 @@ function ReservationsPage() {
           </div>
           <div className="mt-3 border-t border-[#e2dacb] pt-2 text-[10px] text-[#7c705e]">Reservations are saved in this browser for the current demo user. Physical room assignment is a separate operation; creating a booking does not reserve a room number.</div>
         </div> : <div className="p-3">
-          <div className="mb-3 flex items-center justify-between border-b border-[#ded5c5] pb-2"><div className="text-[12px] font-semibold">Reservation Details <span className="ml-2 text-[10px] font-normal text-[#786d5b]">Booking No: {editingId ?? "NEW"}</span></div><button type="button" onClick={()=>{setMode("list");resetForm();}} className="h-7 border border-[#b5a78f] bg-white px-3 text-[10px]">Back to List</button></div>
+          <div className="mb-3 flex items-center justify-between border-b border-[#ded5c5] pb-2"><div className="text-[12px] font-semibold">{form.walkIn ? "Walk-in Check-in Details" : "Reservation Details"} <span className="ml-2 text-[10px] font-normal text-[#786d5b]">Booking No: {editingId ?? "NEW"}</span></div><button type="button" onClick={()=>{setMode("list");resetForm();}} className="h-7 border border-[#b5a78f] bg-white px-3 text-[10px]">Back to List</button></div>
+          {form.walkIn && <div className="mb-3 border border-[#d9c69e] bg-[#fff7e7] px-3 py-2 text-[10px] text-[#755b2d]">Walk-in mode: saving this guest will immediately open room assignment and check-in.</div>}
           <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Guest Name *<input autoFocus value={form.guestName} onChange={e=>setForm({...form,guestName:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Mobile Number<input value={form.mobile} onChange={e=>setForm({...form,mobile:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
