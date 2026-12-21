@@ -103,14 +103,14 @@ export function AppShell({ auth }: { auth: AuthState }) {
               <span>{group.label}</span>
             </div>
           ))}
-        </aside>
+        </aside>}
 
         <main className="min-w-0 flex-1 bg-white">
           {!isDashboard && <div className="flex min-h-10 items-center justify-between border-b border-[#e6e0d6] px-4">
             <button type="button" className="text-[11px] font-semibold text-[#574b3d] lg:hidden" onClick={() => setMobileMenu((value) => !value)}>{mobileMenu ? "Hide Menu" : "Front Office Menu"}</button>
             <span className="hidden w-full text-center text-[18px] font-bold text-[#555] lg:block">FRONT OFFICE</span>
             <span className="text-[10px] text-[#8a8176] lg:hidden">{formatDemoDate(DEMO_BUSINESS_DATE)}</span>
-          </div>
+          </div>}
           <div className="min-h-[calc(100vh-162px)]"><Outlet /></div>
         </main>
 
