@@ -93,10 +93,10 @@ export function AppShell({ auth }: { auth: AuthState }) {
       </nav>
 
       <div className="flex min-h-0 flex-1">
-        <aside className={cn("ids-leftnav w-full shrink-0 overflow-y-auto border-r border-[#d5c7ad] bg-[#fbf0d9] lg:block lg:w-[34%]", mobileMenu ? "block" : "hidden")}>
-          <div className="border-b border-[#e7d9bf] px-4 py-3 text-[17px] font-bold text-[#4d4a45] lg:hidden">FRONT OFFICE MENU</div>
+        <aside className={cn("ids-leftnav w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[34%]", mobileMenu ? "block" : "hidden")}>
+          <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold text-[#4d4a45] lg:hidden">FRONT OFFICE MENU</div>
           {navigation.map((group, index) => (
-            <div key={group.key} className={cn("flex min-h-[37px] items-center gap-3 border-b border-white/80 px-4 text-[14px] font-semibold text-[#242424]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
+            <div key={group.key} className={cn("flex min-h-[37px] items-center gap-3 border-b border-[#fffdf8] px-4 text-[14px] font-semibold text-[#242424]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
               <span className="w-5 text-center text-[15px] text-[#746b5e]">{["Ⓡ", "▤", "▣", "◷", "♧", "▧", "⌕"][index]}</span>
               <span>{group.label}</span>
             </div>
@@ -112,8 +112,8 @@ export function AppShell({ auth }: { auth: AuthState }) {
           <div className="min-h-[calc(100vh-162px)]"><Outlet /></div>
         </main>
 
-        <aside className="hidden w-[28%] shrink-0 border-l border-[#d5c7ad] bg-[#fbf0d9] xl:block">
-          <div className="border-b border-[#e7d9bf] px-4 py-3 text-[17px] font-bold tracking-wide text-[#5c554b]">STATISTICS</div>
+        <aside className="hidden w-[28%] shrink-0 border-l border-[#d8cfbd] bg-[#f7f1e5] xl:block">
+          <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold tracking-wide text-[#5c554b]">STATISTICS</div>
           <div className="grid grid-cols-2">
             {[
               ["Expected Arrivals", "—"], ["Expected Departures", "—"],
@@ -122,7 +122,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
               ["Inhouse Rooms/Guests", "—"], ["Extra Adult/Child", "—"],
               ["Inhouse Foreign Rooms/Guests", "—"], ["Guest Block", "—"],
             ].map(([label, value], index) => (
-              <div key={label} className={cn("flex min-h-[88px] flex-col items-center justify-center border-b border-[#d9cbb3] px-2 py-2 text-center", index % 2 === 0 && "border-r border-[#d9cbb3]")}>
+              <div key={label} className={cn("flex min-h-[88px] flex-col items-center justify-center border-b border-[#ddd2bd] px-2 py-2 text-center", index % 2 === 0 && "border-r border-[#ddd2bd]")}>
                 <span className="mb-3 text-[11px] text-[#49443d]">{label}</span>
                 <span className="text-[23px] font-semibold leading-none text-[#e58a19]">{value}</span>
               </div>
