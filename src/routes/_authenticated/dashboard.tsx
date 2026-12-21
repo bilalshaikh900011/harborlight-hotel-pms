@@ -43,6 +43,8 @@ function FrontOfficeHome() {
   const [active, setActive] = useState<string>("registrations");
   const [notice, setNotice] = useState("");
   const navigate = useNavigate();
+  const activeSection = sections.find((section) => section.id === active) ?? sections[0];
+  const ActiveIcon = activeSection.icon;
 
   function openAction(label: string) {
     setNotice("");
@@ -55,51 +57,46 @@ function FrontOfficeHome() {
       return;
     }
     if (label === "Room Status") {
-      setNotice("Room Status screen is being aligned to the approved legacy reference and will be connected in the next implementation step.");
+      void navigate({ to: "/front-office/room-status" });
       return;
     }
-    setNotice(label + " is listed in the Front Office menu. Its operational screen is not connected yet.");
+    setNotice(label + " is shown in the IDS-style menu. Its operational screen is not yet connected.");
   }
 
   return (
-    <section className="min-h-[calc(100vh-112px)] bg-white text-[#333]">
-      <div className="flex min-h-[44px] items-center justify-center border-b border-[#ded8ca] bg-white">
-        <h1 className="text-[19px] font-semibold tracking-[0.01em] text-[#45413b]">FRONT OFFICE</h1>
-      </div>
-      <div className="grid min-h-[calc(100vh-156px)] grid-cols-1 lg:grid-cols-[minmax(310px,44%)_minmax(0,56%)]">
+    <section className="min-h-[calc(100vh-112px)] bg-white text-[#303030]">
+      <div className="grid min-h-[calc(100vh-112px)] grid-cols-1 lg:grid-cols-[minmax(300px,42%)_minmax(0,58%)]">
         <nav aria-label="Front Office sections" className="border-b border-[#d9c9a8] bg-[#fbf0d8] lg:border-b-0 lg:border-r lg:border-[#d4c7aa]">
           {sections.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => { setActive(id); setNotice(""); }}
+            <button key={id} type="button" onClick={() => { setActive(id); setNotice(""); }}
               aria-current={active === id ? "page" : undefined}
-              className={`flex min-h-[38px] w-full items-center gap-3 border-b border-[#fffaf0] px-3 text-left text-[14px] font-semibold leading-tight transition-colors hover:bg-[#f7e6c3] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#e78613] ${active === id ? "bg-[#f7e6c3] text-[#2d2922]" : "bg-transparent text-[#302d28]"}`}
-            >
+              className={`flex min-h-[38px] w-full items-center gap-3 border-b border-[#fffaf0] px-3 text-left text-[14px] font-semibold leading-tight hover:bg-[#f7e6c3] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#e78613] ${active === id ? "bg-[#f7e6c3] text-[#29251f]" : "bg-transparent text-[#302d28]"}`}>
               <Icon className="size-[16px] shrink-0 text-[#6e6250]" strokeWidth={1.8} />
               <span>{label}</span>
             </button>
           ))}
         </nav>
-        <div className="min-w-0 bg-white px-4 py-3 sm:px-5">
-          <div className="mb-2 flex items-center gap-2 border-b border-[#eee9df] pb-2 text-[12px] font-semibold text-[#5b5142]">
-            <ActiveIcon className="size-4 text-[#8b6b39]" />
-            <span>{activeSection.label.replace(/\.\.$/, "")}</span>
+
+        <main className="min-w-0 bg-white">
+          <div className="flex h-[54px] items-center justify-center border-b border-[#ded8ca]">
+            <h1 className="text-[19px] font-semibold tracking-[0.01em] text-[#45413b]">FRONT OFFICE</h1>
           </div>
-          <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
-            {actions[active].map((label) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => openAction(label)}
-                className="flex min-h-[36px] items-center border-b border-transparent px-1 text-left text-[14px] font-normal text-[#303030] hover:border-[#e8ddc8] hover:bg-[#fff8eb] hover:text-[#9b5709] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#e78613]"
-              >
-                {label}
-              </button>
-            ))}
+          <div className="px-4 pb-5 pt-2 sm:px-5">
+            <div className="mb-1 flex min-h-[27px] items-center gap-2 border-b border-[#eee9df] pb-1 text-[12px] font-semibold text-[#5b5142]">
+              <ActiveIcon className="size-4 text-[#8b6b39]" />
+              <span>{activeSection.label.replace(/\.\.$/, "")}</span>
+            </div>
+            <div className="flex flex-col">
+              {actions[active].map((label) => (
+                <button key={label} type="button" onClick={() => openAction(label)}
+                  className="flex min-h-[35px] items-center border-b border-transparent px-2 text-left text-[14px] font-normal text-[#303030] hover:border-[#e8ddc8] hover:bg-[#fff8eb] hover:text-[#9b5709] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#e78613]">
+                  {label}
+                </button>
+              ))}
+            </div>
+            {notice && <div role="status" className="mt-4 border border-[#d8c8a8] bg-[#fff8e9] px-3 py-2 text-[11px] text-[#5e5038]">{notice}</div>}
           </div>
-          {notice && <div role="status" className="mt-4 border border-[#d8c8a8] bg-[#fff8e9] px-3 py-2 text-[11px] text-[#5e5038]">{notice}</div>}
-        </div>
+        </main>
       </div>
     </section>
   );
