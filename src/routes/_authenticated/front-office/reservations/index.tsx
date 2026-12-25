@@ -12,7 +12,7 @@ type Billing = "Self Payment" | "RO PTC" | "BTC All" | "RM BTC";
 type BookingStatus = "Confirmed" | "Cancelled" | "Checked-in" | "Checked-out" | "No-show";
 type AuditEvent = { id: string; reservationId: string; action: string; actor: string; actorId?: string | null; at: string; detail: string };
 type Reservation = {
-  id: string; createdAt: string; guestName: string; mobile: string; email: string;
+  id: string; createdAt: string; guestName: string; mobile: string; cnic?: string; email: string;
   arrival: string; departure: string; roomType: string; adults: number; children: number;
   rateCode: string; singleRate: number; doubleRate: number; meals: string[];
   company: string; billing: Billing; remarks: string; status: BookingStatus;
@@ -224,7 +224,7 @@ function ReservationsPage() {
 
   function openReservationCommand(command: string) {
     setMessage("");
-    if (command === "Room Booking") { setMode("list"); return; }
+    if (command === "Room Booking") { startNew(); return; }
     if (command === "Amend Booking" || command === "Cancel Booking" || command === "Assign Guest Rooms") { setMode("list"); setQuery(""); return; }
     if (command === "Room Type Booking") { setMode("list"); setMessage("Room Type Booking view selected. Use Room Type Booking controls after opening the booking register."); return; }
     if (command === "Room Rack Console") { window.location.href = "/front-office/room-chart"; return; }
@@ -233,8 +233,8 @@ function ReservationsPage() {
 
   return (
     <section className="min-h-full bg-[#e7e5e1] p-2 text-[#252525]">
-      <div className="border border-[#95866c] bg-[#fffefa] shadow-sm">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b79c] bg-[#ededeb] px-3 py-2">
+      <div className="border border-[#858581] bg-[#fffefa] shadow-sm">
+        {mode !== "commands" && <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b79c] bg-[#ededeb] px-3 py-2">
           <div><h1 className="text-[15px] font-semibold">{mode === "form" ? (editingId ? "Amend Room Booking" : "Room Booking") : "Room Booking / Reservation Register"}</h1><p className="text-[10px] text-[#766a55]">GLOBAL PALACE HOTELS &amp; BANQUETS · FRONT OFFICE</p></div>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startNew} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><Plus className="size-3.5"/> New Booking</button>
@@ -242,7 +242,7 @@ function ReservationsPage() {
             <button type="button" onClick={()=>setShowAudit(true)} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><ScrollText className="size-3.5"/> Audit Trail</button>
             <button type="button" onClick={openRates} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><FileText className="size-3.5"/> Rate Information</button>
           </div>
-        </header>
+        </header>}
 
         {mode === "commands" ? <div className="min-h-[520px] bg-[#f4f4f2] p-5"><div className="mb-3 border-b border-[#b9b9b5] bg-[#e7e7e4] px-3 py-2 text-[13px] font-semibold text-[#343434]">FRONT OFFICE  /  RESERVATIONS</div><div className="mx-auto max-w-[760px] border border-[#a9a9a5] bg-white shadow-sm"><div className="border-b border-[#b9b9b5] bg-[#f0f0ed] px-4 py-2 text-[13px] font-semibold">Reservations</div><div className="grid grid-cols-1 gap-0 sm:grid-cols-2">{["Room Booking","Amend Booking","Cancel Booking","Room Type Booking","Room Rack Console","Assign Guest Rooms","Retentions - Cancel / No Show","Close Room Inventory"].map((command,index)=><button key={command} type="button" onClick={()=>openReservationCommand(command)} className="flex min-h-[48px] items-center gap-3 border-b border-r border-[#e0e0dc] px-4 text-left text-[12px] text-[#303030] hover:bg-[#fff1dc] hover:text-[#9b5100]"><span className="grid size-6 place-items-center border border-[#c7c7c1] bg-[#f7f7f4] text-[11px] text-[#a45c08]">{index+1}</span>{command}</button>)}</div><div className="border-t border-[#d2d2cd] bg-[#f7f7f5] px-4 py-2 text-[10px] text-[#777]">Select a reservation function. Room inventory remains configured for Global Palace’s 40 physical rooms.</div></div></div> : mode === "list" ? <div className="p-3">
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-[#ddd4c3] pb-2 text-[11px]">
@@ -275,7 +275,7 @@ function ReservationsPage() {
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Departure Date<input type="date" min={form.arrival} value={form.departure} onChange={e=>setForm({...form,departure:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <div className="flex flex-col gap-1 text-[11px] font-semibold">No. of Nights<div className="flex h-8 items-center border border-[#d3c8b7] bg-[#f8f5ee] px-2 font-normal">{nights}</div></div>
             <div className="flex flex-col gap-1 text-[11px] font-semibold">Standard Check-in Time<div className="flex h-8 items-center border border-[#d3c8b7] bg-[#f8f5ee] px-2 font-normal">02:00 PM</div></div>
-            <label className="flex flex-col gap-1 text-[11px] font-semibold">Room Type / Category<select value={form.roomType} onChange={e=>selectRoomType(e.target.value)} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal">{roomTypes.map(t=><option key={t}>{t}</option>)}</select></label>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold">Room Type / Category<select value={form.roomType} onChange={e=>selectRoomType(e.target.value)} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal">{roomTypes.map(t=><option key={t} value={t}>{{DLX:"Deluxe King",STW:"Twin",DTQ:"Twin Queen",STT:"Triple",SUT:"Suite"}[t]}</option>)}</select></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Adults / Pax<input type="number" min="1" value={form.adults} onChange={e=>setForm({...form,adults:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Children<input type="number" min="0" value={form.children} onChange={e=>setForm({...form,children:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Rate Code<input value={form.rateCode} onChange={e=>setForm({...form,rateCode:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
@@ -301,7 +301,7 @@ function ReservationsPage() {
       {showRates && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-2xl border border-[#95866c] bg-[#fffefa] shadow-2xl">
         <header className="flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Rate Information <button type="button" onClick={()=>setShowRates(false)} aria-label="Close"><XCircle className="size-4"/></button></header>
         <div className="p-3"><p className="mb-2 text-[10px] text-[#786d5b]">Configure demo rates by room category in PKR. These values prefill the booking form and are not official hotel tariffs until confirmed.</p>
-          <div className="overflow-x-auto"><table className="w-full min-w-[480px] border-collapse text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Room Type","Rate Description","Single Rate","Double Rate"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2 text-left">{h}</th>)}</tr></thead><tbody>{rateDraft.map((r,i)=><tr key={r.code}><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.code}</td><td className="border border-[#e0d8c9] p-1"><input value={r.description} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,description:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.single} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,single:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.double} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,double:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[480px] border-collapse text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Room Type","Rate Description","Single Rate (PKR)","Double Rate (PKR)"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2 text-left">{h}</th>)}</tr></thead><tbody>{rateDraft.map((r,i)=><tr key={r.code}><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.code}</td><td className="border border-[#e0d8c9] p-1"><input value={r.description} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,description:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.single} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,single:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.double} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,double:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td></tr>)}</tbody></table></div>
           <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={()=>setShowRates(false)} className="h-8 border border-[#b5a78f] bg-white px-3 text-[11px]">Close</button><button type="button" onClick={saveRates} className="h-8 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white">Save Rates</button></div>
         </div>
       </div></div>}
