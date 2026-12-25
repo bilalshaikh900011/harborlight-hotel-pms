@@ -48,7 +48,7 @@ function FrontOfficeHome() {
 
   function openAction(label: string) {
     setNotice("");
-    if (["Room Booking", "Amend Booking", "Cancel Booking", "Room Type Booking", "Express Check-in", "Reservation Check-in", "Walk-ins"].includes(label)) {
+    if (["Room Booking", "Amend Booking", "Cancel Booking", "Room Type Booking", "Assign Guest Rooms", "Retentions-Cancel/No Show", "Close Room Inventory", "Express Check-in", "Reservation Check-in", "Walk-ins", "Guest Management", "Guest Photo (In-House)", "Guest Photo Reg. Card"].includes(label)) {
       void navigate({ to: "/front-office/reservations" });
       return;
     }
@@ -56,11 +56,15 @@ function FrontOfficeHome() {
       void navigate({ to: "/front-office/room-chart" });
       return;
     }
-    if (label === "Room Status") {
-      setNotice("Room Status is reserved for the dedicated IDS reference workflow and will be added after its final room-status specification.");
+    if (label === "Room Status" || label === "Room Cleaning" || label === "Clear Room") {
+      void navigate({ to: "/front-office/room-status" });
       return;
     }
-    setNotice(label + " is shown in the IDS-style menu. Its operational screen is not yet connected.");
+    if (["Expected Arrivals", "Expected Departures", "In-house List", "Actual Check-in", "Actual Checkout History", "Forecast"].includes(label)) {
+      void navigate({ to: "/front-office/reservations" });
+      return;
+    }
+    setNotice(label + " is not yet connected to a complete operational workflow.");
   }
 
   return (
