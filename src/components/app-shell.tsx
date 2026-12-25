@@ -45,7 +45,13 @@ export function AppShell({ auth }: { auth: AuthState }) {
 
   useEffect(() => {
     const savedBusinessDate = window.localStorage.getItem("global-palace-pms-business-date-v1");
-    if (savedBusinessDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(savedBusinessDate)) setBusinessDate(savedBusinessDate);\n    else { const current = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); setBusinessDate(current); window.localStorage.setItem("global-palace-pms-business-date-v1", current); }
+    if (savedBusinessDate && /^\d{4}-\d{2}-\d{2}$/.test(savedBusinessDate)) {
+      setBusinessDate(savedBusinessDate);
+    } else {
+      const current = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      setBusinessDate(current);
+      window.localStorage.setItem("global-palace-pms-business-date-v1", current);
+    }
   }, []);
 
   useEffect(() => {
@@ -61,7 +67,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
     const refresh = () => {
       try {
         const rows = JSON.parse(window.localStorage.getItem("global-palace-pms-reservations-v1") ?? "[]") as Array<{ arrival?: string; departure?: string; status?: string; adults?: number; children?: number; walkIn?: boolean }>;
-        const businessDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+        const businessDate = window.localStorage.getItem("global-palace-pms-business-date-v1") ?? DEMO_BUSINESS_DATE;
         const inhouse = rows.filter(row => row.status === "Checked-in");
         setStats({
           arrivals: rows.filter(row => row.status === "Confirmed" && row.arrival === businessDate).length,
@@ -78,7 +84,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
     const timer = window.setInterval(refresh, 2500);
     window.addEventListener("focus", refresh);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
-  }, []);
+  }, [businessDate]);
   async function signOut() {
     try {
       await logoutFromSupabase();
