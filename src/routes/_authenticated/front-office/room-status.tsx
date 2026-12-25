@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Printer, Search, Smile, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { createPageHead } from "@/lib/page-head";
@@ -10,7 +10,8 @@ export const Route = createFileRoute("/_authenticated/front-office/room-status")
 
 type RoomType = "STT" | "DLX" | "DTQ" | "SUT" | "STW";
 type Status = "Vacant" | "Reservation" | "Occupied" | "Dirty" | "Out of Order" | "Out of Service" | "Mask Guest" | "Expected Departure" | "Inspect";
-type Room = { number: string; floor: string; block: string; type: RoomType; status: Status; guest: string };
+type Room = { number: string; floor: string; block: string; type: RoomType; status: Status; guest: string; updatedAt?: string; updatedBy?: string; reason?: string; cleanedBy?: string; authorizedBy?: string };
+const ROOM_STATUS_KEY = "global-palace-pms-room-status-v1";
 
 const roomTypes: RoomType[] = ["STT", "DLX", "DTQ", "DLX", "SUT", "DLX", "DLX", "DTQ", "DLX", "STW"];
 const statusOrder: Status[] = ["Vacant", "Reservation", "Occupied", "Dirty", "Out of Order", "Out of Service", "Mask Guest", "Expected Departure", "Inspect"];
@@ -42,7 +43,19 @@ const initialRooms: Room[] = Array.from({ length: 40 }, (_, i) => {
 });
 
 function RoomStatusPage() {
-  const [rooms, setRooms] = useState(initialRooms);
+  const [rooms, setRooms] = useState<Room[]>(initialRooms);
+  const [loaded, setLoaded] = useState(false);
+  const [actionStatus, setActionStatus] = useState<Status>("Vacant");
+  const [reason, setReason] = useState("");
+  const [cleanedBy, setCleanedBy] = useState("Housekeeping Staff 1");
+  const [authorizedBy, setAuthorizedBy] = useState("");
+  const [operator, setOperator] = useState("Front Office");
+
+  useEffect(() => {
+    try { const saved = window.localStorage.getItem(ROOM_STATUS_KEY); if (saved) { const parsed = JSON.parse(saved) as Room[]; if (Array.isArray(parsed) && parsed.length === 40) setRooms(parsed); } } catch { /* keep clean baseline */ }
+    setLoaded(true);
+  }, []);
+  useEffect(() => { if (loaded) window.localStorage.setItem(ROOM_STATUS_KEY, JSON.stringify(rooms)); }, [rooms, loaded]);
   const [roomType, setRoomType] = useState("ALL");
   const [block, setBlock] = useState("ALL");
   const [floor, setFloor] = useState("ALL");
@@ -73,8 +86,11 @@ function RoomStatusPage() {
 
   const updateStatus = (status: Status) => {
     if (!selected) return;
-    setRooms((old) => old.map((room) => room.number === selected.number ? { ...room, status } : room));
-    setSelected(null);
+    if ((status === "Out of Order" || status === "Out of Service") && !reason.trim()) return;
+    if (status === "Vacant" && selected.status === "Dirty" && (!cleanedBy.trim() || !authorizedBy.trim())) return;
+    const stamp = new Date().toISOString();
+    setRooms((old) => old.map((room) => room.number === selected.number ? { ...room, status, updatedAt: stamp, updatedBy: operator, reason: status === "Out of Order" || status === "Out of Service" ? reason.trim() : "", cleanedBy: status === "Vacant" && selected.status === "Dirty" ? cleanedBy.trim() : room.cleanedBy, authorizedBy: status === "Vacant" && selected.status === "Dirty" ? authorizedBy.trim() : room.authorizedBy } : room));
+    setSelected(null); setReason(""); setAuthorizedBy("");
   };
 
   return (
@@ -112,7 +128,7 @@ function RoomStatusPage() {
         <div className="min-h-[420px] bg-white p-2">
           <div className="grid grid-cols-2 gap-[3px] sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-10">
             {visible.map((room) => (
-              <button key={room.number} type="button" onClick={() => setSelected(room)} className={`flex min-h-[132px] flex-col border-[3px] border-[#f6f1e5] p-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.35)] hover:outline hover:outline-2 hover:outline-[#a85c22] ${statusMeta[room.status].tile}`}>
+              <button key={room.number} type="button" onClick={() => { setSelected(room); setActionStatus(room.status); setReason(room.reason ?? ""); setAuthorizedBy(""); }} className={`flex min-h-[132px] flex-col border-[3px] border-[#f6f1e5] p-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.35)] hover:outline hover:outline-2 hover:outline-[#a85c22] ${statusMeta[room.status].tile}`}>
                 <div className="text-[14px] font-medium leading-tight">{room.number}&nbsp; {statusMeta[room.status].short}/{room.type}</div>
                 <div className="mt-1 text-[8px]">***</div>
                 {room.guest && <div className="mt-3 text-[12px] leading-4">{room.guest}</div>}
@@ -148,7 +164,19 @@ function RoomStatusPage() {
             <div><span className="text-[#766c5b]">Floor</span><div className="font-semibold">{selected.floor}</div></div>
             <div className="col-span-2"><span className="text-[#766c5b]">Current Status</span><div className="font-semibold">{selected.status}</div></div>
           </div>
-          <div className="border-t border-[#ddd3c1] p-3"><div className="mb-2 text-[11px] font-semibold">Change demo status</div><div className="grid grid-cols-2 gap-2">{statusOrder.map(s => <button key={s} onClick={() => updateStatus(s)} className={`border border-[#b7aa94] px-2 py-2 text-left text-[11px] ${statusMeta[s].tile}`}>{s}</button>)}</div><p className="mt-3 text-[10px] text-[#766c5b]">Room changes on this screen are temporary demo interactions and are not yet connected to reservation or housekeeping records.</p></div>
+          <div className="border-t border-[#ddd3c1] p-3">
+            <div className="mb-2 text-[11px] font-semibold">Room Operations</div>
+            <div className="mb-2 grid grid-cols-2 gap-2 text-[10px]">
+              <label className="flex flex-col gap-1">Change Status<select value={actionStatus} onChange={e => setActionStatus(e.target.value as Status)} className="h-8 border border-[#b7aa94] bg-white px-2">{statusOrder.map(st => <option key={st}>{st}</option>)}</select></label>
+              <label className="flex flex-col gap-1">Updated By<input value={operator} onChange={e => setOperator(e.target.value)} className="h-8 border border-[#b7aa94] bg-white px-2"/></label>
+            </div>
+            {(actionStatus === "Out of Order" || actionStatus === "Out of Service") && <label className="mb-2 flex flex-col gap-1 text-[10px]">Reason (required)<textarea value={reason} onChange={e => setReason(e.target.value)} className="min-h-16 border border-[#b7aa94] bg-white p-2"/></label>}
+            {actionStatus === "Vacant" && selected.status === "Dirty" && <div className="mb-2 grid grid-cols-2 gap-2 text-[10px]"><label className="flex flex-col gap-1">Cleaned By<select value={cleanedBy} onChange={e => setCleanedBy(e.target.value)} className="h-8 border border-[#b7aa94] bg-white px-2"><option>Housekeeping Staff 1</option><option>Housekeeping Staff 2</option><option>Housekeeping Supervisor</option></select></label><label className="flex flex-col gap-1">Authorized by FOH *<input value={authorizedBy} onChange={e => setAuthorizedBy(e.target.value)} placeholder="FOH authorizer" className="h-8 border border-[#b7aa94] bg-white px-2"/></label></div>}
+            <div className="grid grid-cols-2 gap-2">{statusOrder.map(st => <button key={st} onClick={() => { setActionStatus(st); updateStatus(st); }} className={`border border-[#b7aa94] px-2 py-2 text-left text-[11px] ${statusMeta[st].tile}`}>{st}</button>)}</div>
+            <button type="button" onClick={() => updateStatus(actionStatus)} className="mt-3 h-8 border border-[#a18c68] bg-[#fff4df] px-4 text-[11px] font-semibold">Save Room Status</button>
+            <p className="mt-2 text-[9px] text-[#766c5b]">Changes are saved in this browser. Dirty-to-Vacant requires Housekeeping staff and FOH authorization. Out of Order / Out of Service require a reason.</p>
+            {selected.updatedAt && <p className="mt-2 text-[9px] text-[#766c5b]">Last update: {new Date(selected.updatedAt).toLocaleString("en-PK")} · {selected.updatedBy ?? "—"} {selected.cleanedBy ? `· Cleaned by ${selected.cleanedBy}` : ""}</p>}
+          </div>
         </div>
       </div>}
     </section>
