@@ -224,7 +224,8 @@ function ReservationsPage() {
 
   useEffect(() => {
     const handleFrontOfficeCommand = (event: Event) => {
-      const command = (event as CustomEvent<string>).detail ?? window.localStorage.getItem("global-pms-pending-front-office-command") ?? "";\n      window.localStorage.removeItem("global-pms-pending-front-office-command");
+      const command = (event as CustomEvent<string>).detail ?? window.localStorage.getItem("global-pms-pending-front-office-command") ?? "";
+      window.localStorage.removeItem("global-pms-pending-front-office-command");
       setMessage("");
       if (command === "Walk-ins") {
         startWalkIn();
@@ -243,7 +244,9 @@ function ReservationsPage() {
         setMessage("Guest Management register opened. Search guests by name, booking number or mobile number.");
       }
     };
-    window.addEventListener("global-pms-front-office-command", handleFrontOfficeCommand);\n    const pending = window.localStorage.getItem("global-pms-pending-front-office-command");\n    if (pending) handleFrontOfficeCommand(new CustomEvent("global-pms-front-office-command", { detail: pending }));
+    window.addEventListener("global-pms-front-office-command", handleFrontOfficeCommand);
+    const pending = window.localStorage.getItem("global-pms-pending-front-office-command");
+    if (pending) handleFrontOfficeCommand(new CustomEvent("global-pms-front-office-command", { detail: pending }));
     return () => window.removeEventListener("global-pms-front-office-command", handleFrontOfficeCommand);
   }, []);
 
