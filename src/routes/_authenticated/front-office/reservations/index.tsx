@@ -14,18 +14,18 @@ type AuditEvent = { id: string; reservationId: string; action: string; actor: st
 type Reservation = {
   id: string; createdAt: string; guestName: string; mobile: string; cnic?: string; email: string;
   arrival: string; departure: string; roomType: string; adults: number; children: number;
-  rateCode: string; singleRate: number; doubleRate: number; meals: string[];
+  rateCode: string; singleRate: number; doubleRate: number; tripleRate?: number; quadrupleRate?: number; meals: string[];
   company: string; billing: Billing; remarks: string; status: BookingStatus;
   roomNumber?: string; checkedInAt?: string; checkedOutAt?: string; walkIn?: boolean;
 };
-type Rate = { code: string; description: string; single: string; double: string };
+type Rate = { code: string; description: string; single: string; double: string; triple?: string; quadruple?: string };
 const STORAGE_KEY = "global-palace-pms-reservations-v1";
 const RATE_KEY = "global-palace-pms-rates-v1";
 const AUDIT_KEY = "global-palace-pms-audit-v1";
 const roomNumbers = Array.from({ length: 40 }, (_, i) => `${Math.floor(i / 10) + 1}${String((i % 10) + 1).padStart(2, "0")}`);
 const roomTypes = ["DLX", "STW", "DTQ", "STT", "SUT"];
 const billingOptions: Billing[] = ["Self Payment", "RO PTC", "BTC All", "RM BTC"];
-const blankRates: Rate[] = roomTypes.map(code => ({ code, description: "", single: "", double: "" }));
+const blankRates: Rate[] = roomTypes.map(code => ({ code, description: "", single: "", double: "", triple: "", quadruple: "" }));
 const localDateValue = (date: Date) => { const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, "0"); const day = String(date.getDate()).padStart(2, "0"); return `${year}-${month}-${day}`; };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return localDateValue(d); };
@@ -55,7 +55,7 @@ function ReservationsPage() {
   const [form, setForm] = useState({
     guestName: "", mobile: "", cnic: "", email: "", arrival: today(), departure: tomorrow(),
     roomType: "DLX", adults: "1", children: "0", rateCode: "BAR",
-    singleRate: "", doubleRate: "", meals: ["BF"] as string[], company: "",
+    singleRate: "", doubleRate: "", tripleRate: "", quadrupleRate: "", meals: ["BF"] as string[], company: "",
     billing: "Self Payment" as Billing, remarks: "", walkIn: false,
   });
   const [message, setMessage] = useState("");
@@ -132,14 +132,14 @@ function ReservationsPage() {
   }
 
   function resetForm() {
-    setForm({ guestName:"", mobile:"", cnic:"", email:"", arrival:today(), departure:tomorrow(), roomType:"DLX", adults:"1", children:"0", rateCode:"BAR", singleRate:"", doubleRate:"", meals:["BF"], company:"", billing:"Self Payment", remarks:"", walkIn:false });
+    setForm({ guestName:"", mobile:"", cnic:"", email:"", arrival:today(), departure:tomorrow(), roomType:"DLX", adults:"1", children:"0", rateCode:"BAR", singleRate:"", doubleRate:"", tripleRate:"", quadrupleRate:"", meals:["BF"], company:"", billing:"Self Payment", remarks:"", walkIn:false });
     setEditingId(null); setMessage("");
   }
   function startNew() { resetForm(); setMode("form"); }
   function startWalkIn() { resetForm(); setForm(old => ({ ...old, walkIn: true, arrival: today(), departure: tomorrow() })); setMode("form"); }
   function startEdit(record: Reservation) {
     setEditingId(record.id);
-    setForm({ guestName:record.guestName, mobile:record.mobile, cnic:record.cnic ?? "", email:record.email, arrival:record.arrival, departure:record.departure, roomType:record.roomType, adults:String(record.adults), children:String(record.children), rateCode:record.rateCode, singleRate:String(record.singleRate || ""), doubleRate:String(record.doubleRate || ""), meals:record.meals, company:record.company, billing:record.billing, remarks:record.remarks, walkIn: Boolean(record.walkIn) });
+    setForm({ guestName:record.guestName, mobile:record.mobile, cnic:record.cnic ?? "", email:record.email, arrival:record.arrival, departure:record.departure, roomType:record.roomType, adults:String(record.adults), children:String(record.children), rateCode:record.rateCode, singleRate:String(record.singleRate || ""), doubleRate:String(record.doubleRate || ""), tripleRate:String(record.tripleRate || ""), quadrupleRate:String(record.quadrupleRate || ""), meals:record.meals, company:record.company, billing:record.billing, remarks:record.remarks, walkIn: Boolean(record.walkIn) });
     setMode("form"); setMessage("");
   }
   function saveBooking() {
@@ -152,7 +152,7 @@ function ReservationsPage() {
       guestName:form.guestName.trim(), mobile:form.mobile.trim(), cnic:form.cnic.trim(), email:form.email.trim(),
       arrival:form.arrival, departure:form.departure, roomType:form.roomType,
       adults:Number(form.adults), children:Number(form.children), rateCode:form.rateCode.trim() || "BAR",
-      singleRate:Number(form.singleRate)||0, doubleRate:Number(form.doubleRate)||0, meals:form.meals,
+      singleRate:Number(form.singleRate)||0, doubleRate:Number(form.doubleRate)||0, tripleRate:Number(form.tripleRate)||0, quadrupleRate:Number(form.quadrupleRate)||0, meals:form.meals,
       company:form.company.trim(), billing:form.billing, remarks:form.remarks.trim(), walkIn: form.walkIn,
       status: editing?.status ?? "Confirmed",
     };
@@ -301,7 +301,7 @@ function ReservationsPage() {
       {showRates && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-2xl border border-[#95866c] bg-[#fffefa] shadow-2xl">
         <header className="flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Rate Information <button type="button" onClick={()=>setShowRates(false)} aria-label="Close"><XCircle className="size-4"/></button></header>
         <div className="p-3"><p className="mb-2 text-[10px] text-[#786d5b]">Configure demo rates by room category in PKR. These values prefill the booking form and are not official hotel tariffs until confirmed.</p>
-          <div className="overflow-x-auto"><table className="w-full min-w-[480px] border-collapse text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Room Type","Rate Description","Single Rate (PKR)","Double Rate (PKR)"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2 text-left">{h}</th>)}</tr></thead><tbody>{rateDraft.map((r,i)=><tr key={r.code}><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.code}</td><td className="border border-[#e0d8c9] p-1"><input value={r.description} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,description:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.single} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,single:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.double} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,double:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[480px] border-collapse text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Room Type","Rate Description","Single (PKR)","Double (PKR)","Triple (PKR)","Quadruple (PKR)"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2 text-left">{h}</th>)}</tr></thead><tbody>{rateDraft.map((r,i)=><tr key={r.code}><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.code}</td><td className="border border-[#e0d8c9] p-1"><input value={r.description} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,description:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.single} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,single:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.double} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,double:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.triple ?? ""} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,triple:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.quadruple ?? ""} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,quadruple:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td></tr>)}</tbody></table></div>
           <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={()=>setShowRates(false)} className="h-8 border border-[#b5a78f] bg-white px-3 text-[11px]">Close</button><button type="button" onClick={saveRates} className="h-8 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white">Save Rates</button></div>
         </div>
       </div></div>}
