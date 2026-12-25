@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { CalendarDays, Check, FileText, Pencil, Plus, Search, XCircle, LogIn, LogOut, ScrollText } from "lucide-react";
 import { createPageHead } from "@/lib/page-head";
@@ -41,7 +41,10 @@ function ReservationsPage() {
   const [selectedRoom, setSelectedRoom] = useState("");
   const [showAudit, setShowAudit] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [mode, setMode] = useState<"list" | "form">("list");
+  const [mode, setMode] = useState<"commands" | "list" | "form">("commands");
+  const [dragging, setDragging] = useState(false);
+  const [windowPosition, setWindowPosition] = useState({ x: 110, y: 54 });
+  const dragStart = useRef({ x: 0, y: 0 });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -50,12 +53,21 @@ function ReservationsPage() {
   const [showRates, setShowRates] = useState(false);
   const [rateDraft, setRateDraft] = useState<Rate[]>(blankRates);
   const [form, setForm] = useState({
-    guestName: "", mobile: "", email: "", arrival: today(), departure: tomorrow(),
+    guestName: "", mobile: "", cnic: "", email: "", arrival: today(), departure: tomorrow(),
     roomType: "DLX", adults: "1", children: "0", rateCode: "BAR",
-    singleRate: "", doubleRate: "", meals: [] as string[], company: "",
+    singleRate: "", doubleRate: "", meals: ["BF"] as string[], company: "",
     billing: "Self Payment" as Billing, remarks: "", walkIn: false,
   });
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!dragging) return;
+    const move = (event: PointerEvent) => setWindowPosition({ x: Math.max(0, Math.min(window.innerWidth - 320, event.clientX - dragStart.current.x)), y: Math.max(0, Math.min(window.innerHeight - 100, event.clientY - dragStart.current.y)) });
+    const stop = () => setDragging(false);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); };
+  }, [dragging]);
 
   useEffect(() => {
     try {
@@ -120,14 +132,14 @@ function ReservationsPage() {
   }
 
   function resetForm() {
-    setForm({ guestName:"", mobile:"", email:"", arrival:today(), departure:tomorrow(), roomType:"DLX", adults:"1", children:"0", rateCode:"BAR", singleRate:"", doubleRate:"", meals:[], company:"", billing:"Self Payment", remarks:"", walkIn:false });
+    setForm({ guestName:"", mobile:"", cnic:"", email:"", arrival:today(), departure:tomorrow(), roomType:"DLX", adults:"1", children:"0", rateCode:"BAR", singleRate:"", doubleRate:"", meals:["BF"], company:"", billing:"Self Payment", remarks:"", walkIn:false });
     setEditingId(null); setMessage("");
   }
   function startNew() { resetForm(); setMode("form"); }
   function startWalkIn() { resetForm(); setForm(old => ({ ...old, walkIn: true, arrival: today(), departure: tomorrow() })); setMode("form"); }
   function startEdit(record: Reservation) {
     setEditingId(record.id);
-    setForm({ guestName:record.guestName, mobile:record.mobile, email:record.email, arrival:record.arrival, departure:record.departure, roomType:record.roomType, adults:String(record.adults), children:String(record.children), rateCode:record.rateCode, singleRate:String(record.singleRate || ""), doubleRate:String(record.doubleRate || ""), meals:record.meals, company:record.company, billing:record.billing, remarks:record.remarks, walkIn: Boolean(record.walkIn) });
+    setForm({ guestName:record.guestName, mobile:record.mobile, cnic:record.cnic ?? "", email:record.email, arrival:record.arrival, departure:record.departure, roomType:record.roomType, adults:String(record.adults), children:String(record.children), rateCode:record.rateCode, singleRate:String(record.singleRate || ""), doubleRate:String(record.doubleRate || ""), meals:record.meals, company:record.company, billing:record.billing, remarks:record.remarks, walkIn: Boolean(record.walkIn) });
     setMode("form"); setMessage("");
   }
   function saveBooking() {
@@ -137,7 +149,7 @@ function ReservationsPage() {
     if (!Number.isFinite(Number(form.singleRate)) || Number(form.singleRate) < 0 || !Number.isFinite(Number(form.doubleRate)) || Number(form.doubleRate) < 0) { setMessage("Room rates must be valid non-negative amounts."); return; }
     const item: Reservation = {
       id: editingId ?? newId(), createdAt: editing?.createdAt ?? new Date().toISOString(),
-      guestName:form.guestName.trim(), mobile:form.mobile.trim(), email:form.email.trim(),
+      guestName:form.guestName.trim(), mobile:form.mobile.trim(), cnic:form.cnic.trim(), email:form.email.trim(),
       arrival:form.arrival, departure:form.departure, roomType:form.roomType,
       adults:Number(form.adults), children:Number(form.children), rateCode:form.rateCode.trim() || "BAR",
       singleRate:Number(form.singleRate)||0, doubleRate:Number(form.doubleRate)||0, meals:form.meals,
@@ -210,10 +222,19 @@ function ReservationsPage() {
     setForm(old => ({ ...old, roomType:value, singleRate:rate?.single ?? old.singleRate, doubleRate:rate?.double ?? old.doubleRate }));
   }
 
+  function openReservationCommand(command: string) {
+    setMessage("");
+    if (command === "Room Booking") { setMode("list"); return; }
+    if (command === "Amend Booking" || command === "Cancel Booking" || command === "Assign Guest Rooms") { setMode("list"); setQuery(""); return; }
+    if (command === "Room Type Booking") { setMode("list"); setMessage("Room Type Booking view selected. Use Room Type Booking controls after opening the booking register."); return; }
+    if (command === "Room Rack Console") { window.location.href = "/front-office/room-chart"; return; }
+    setMode("list");
+  }
+
   return (
-    <section className="min-h-full bg-[#eee9dd] p-2 text-[#292722]">
+    <section className="min-h-full bg-[#e7e5e1] p-2 text-[#252525]">
       <div className="border border-[#95866c] bg-[#fffefa] shadow-sm">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b79c] bg-[#ededeb] px-3 py-2">
           <div><h1 className="text-[15px] font-semibold">{mode === "form" ? (editingId ? "Amend Room Booking" : "Room Booking") : "Room Booking / Reservation Register"}</h1><p className="text-[10px] text-[#766a55]">GLOBAL PALACE HOTELS &amp; BANQUETS · FRONT OFFICE</p></div>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startNew} className="flex h-8 items-center gap-1 border border-[#a18c68] bg-[#fffdf7] px-3 text-[11px] hover:bg-[#fff4df]"><Plus className="size-3.5"/> New Booking</button>
@@ -223,7 +244,7 @@ function ReservationsPage() {
           </div>
         </header>
 
-        {mode === "list" ? <div className="p-3">
+        {mode === "commands" ? <div className="min-h-[520px] bg-[#f4f4f2] p-5"><div className="mb-3 border-b border-[#b9b9b5] bg-[#e7e7e4] px-3 py-2 text-[13px] font-semibold text-[#343434]">FRONT OFFICE  /  RESERVATIONS</div><div className="mx-auto max-w-[760px] border border-[#a9a9a5] bg-white shadow-sm"><div className="border-b border-[#b9b9b5] bg-[#f0f0ed] px-4 py-2 text-[13px] font-semibold">Reservations</div><div className="grid grid-cols-1 gap-0 sm:grid-cols-2">{["Room Booking","Amend Booking","Cancel Booking","Room Type Booking","Room Rack Console","Assign Guest Rooms","Retentions - Cancel / No Show","Close Room Inventory"].map((command,index)=><button key={command} type="button" onClick={()=>openReservationCommand(command)} className="flex min-h-[48px] items-center gap-3 border-b border-r border-[#e0e0dc] px-4 text-left text-[12px] text-[#303030] hover:bg-[#fff1dc] hover:text-[#9b5100]"><span className="grid size-6 place-items-center border border-[#c7c7c1] bg-[#f7f7f4] text-[11px] text-[#a45c08]">{index+1}</span>{command}</button>)}</div><div className="border-t border-[#d2d2cd] bg-[#f7f7f5] px-4 py-2 text-[10px] text-[#777]">Select a reservation function. Room inventory remains configured for Global Palace’s 40 physical rooms.</div></div></div> : mode === "list" ? <div className="p-3">
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-[#ddd4c3] pb-2 text-[11px]">
             <label className="flex items-center gap-1"><Search className="size-3.5"/> Search <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Booking / Guest / Mobile / Company" className="h-7 w-[230px] border border-[#b9ad98] bg-white px-2"/></label>
             <label className="flex items-center gap-1">Status <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="h-7 border border-[#b9ad98] bg-white px-2"><option>ALL</option><option>Confirmed</option><option>Checked-in</option><option>Checked-out</option><option>Cancelled</option><option>No-show</option></select></label>
@@ -242,33 +263,35 @@ function ReservationsPage() {
             {filtered.length===0 && <div className="border border-t-0 border-[#e0d8c9] py-12 text-center text-[12px] text-[#776d5b]">No reservations found. Select New Booking to create the first reservation.</div>}
           </div>
           <div className="mt-3 border-t border-[#e2dacb] pt-2 text-[10px] text-[#7c705e]">Reservations are saved in this browser for the current demo user. Physical room assignment is a separate operation; creating a booking does not reserve a room number.</div>
-        </div> : <div className="p-3">
+        </div> : <div className="fixed inset-0 z-40 bg-black/35"><div className="absolute max-h-[92vh] w-[min(980px,calc(100vw-20px))] overflow-auto border border-[#777] bg-[#f4f4f2] shadow-2xl" style={{ left: windowPosition.x, top: windowPosition.y }}><header onPointerDown={(event)=>{if ((event.target as HTMLElement).closest("button")) return; dragStart.current={x:event.clientX-windowPosition.x,y:event.clientY-windowPosition.y};setDragging(true);}} className="flex touch-none cursor-move items-center justify-between border-b border-[#777] bg-[#e87500] px-3 py-2 text-[12px] font-semibold text-white"><span>GLOBAL PALACE  |  {editingId ? "AMEND BOOKING" : "ROOM BOOKING"}  — Drag window to move</span><button type="button" onClick={()=>{setMode("list");resetForm();}} aria-label="Close Room Booking" className="grid size-6 place-items-center border border-white/70 bg-[#d65f00] text-[16px] leading-none hover:bg-[#bd4d00]">×</button></header><div className="p-3">
           <div className="mb-3 flex items-center justify-between border-b border-[#ded5c5] pb-2"><div className="text-[12px] font-semibold">{form.walkIn ? "Walk-in Check-in Details" : "Reservation Details"} <span className="ml-2 text-[10px] font-normal text-[#786d5b]">Booking No: {editingId ?? "NEW"}</span></div><button type="button" onClick={()=>{setMode("list");resetForm();}} className="h-7 border border-[#b5a78f] bg-white px-3 text-[10px]">Back to List</button></div>
           {form.walkIn && <div className="mb-3 border border-[#d9c69e] bg-[#fff7e7] px-3 py-2 text-[10px] text-[#755b2d]">Walk-in mode: saving this guest will immediately open room assignment and check-in.</div>}
           <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Guest Name *<input autoFocus value={form.guestName} onChange={e=>setForm({...form,guestName:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Mobile Number<input value={form.mobile} onChange={e=>setForm({...form,mobile:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold">CNIC Number<input value={form.cnic} onChange={e=>setForm({...form,cnic:e.target.value})} placeholder="XXXXX-XXXXXXX-X" className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Email Address<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Arrival Date<input type="date" value={form.arrival} onChange={e=>setForm({...form,arrival:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Departure Date<input type="date" min={form.arrival} value={form.departure} onChange={e=>setForm({...form,departure:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <div className="flex flex-col gap-1 text-[11px] font-semibold">No. of Nights<div className="flex h-8 items-center border border-[#d3c8b7] bg-[#f8f5ee] px-2 font-normal">{nights}</div></div>
+            <div className="flex flex-col gap-1 text-[11px] font-semibold">Standard Check-in Time<div className="flex h-8 items-center border border-[#d3c8b7] bg-[#f8f5ee] px-2 font-normal">02:00 PM</div></div>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Room Type / Category<select value={form.roomType} onChange={e=>selectRoomType(e.target.value)} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal">{roomTypes.map(t=><option key={t}>{t}</option>)}</select></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Adults / Pax<input type="number" min="1" value={form.adults} onChange={e=>setForm({...form,adults:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Children<input type="number" min="0" value={form.children} onChange={e=>setForm({...form,children:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Rate Code<input value={form.rateCode} onChange={e=>setForm({...form,rateCode:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
-            <label className="flex flex-col gap-1 text-[11px] font-semibold">Single Rate<input type="number" min="0" value={form.singleRate} onChange={e=>setForm({...form,singleRate:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
-            <label className="flex flex-col gap-1 text-[11px] font-semibold">Double Rate<input type="number" min="0" value={form.doubleRate} onChange={e=>setForm({...form,doubleRate:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold">Single Rate (PKR)<input type="number" min="0" value={form.singleRate} onChange={e=>setForm({...form,singleRate:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold">Double Rate (PKR)<input type="number" min="0" value={form.doubleRate} onChange={e=>setForm({...form,doubleRate:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Company / Corporate<input value={form.company} onChange={e=>setForm({...form,company:e.target.value})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal"/></label>
             <label className="flex flex-col gap-1 text-[11px] font-semibold">Payment Arrangement<select value={form.billing} onChange={e=>setForm({...form,billing:e.target.value as Billing})} className="h-8 border border-[#b6aa96] bg-white px-2 font-normal">{billingOptions.map(b=><option key={b}>{b}</option>)}</select></label>
-            <div className="flex flex-col gap-1 text-[11px] font-semibold">Meal Plan<div className="flex h-8 flex-wrap items-center gap-3 border border-[#d3c8b7] bg-white px-2 font-normal">{["BF","Lunch","Dinner"].map(m=><label key={m} className="flex items-center gap-1"><input type="checkbox" checked={form.meals.includes(m)} onChange={e=>setForm({...form,meals:e.target.checked?[...form.meals,m]:form.meals.filter(x=>x!==m)})}/>{m}</label>)}</div></div>
+            <div className="flex flex-col gap-1 text-[11px] font-semibold">Meal Plan<div className="flex h-8 flex-wrap items-center gap-3 border border-[#d3c8b7] bg-white px-2 font-normal">{["BF","Lunch","Dinner"].map(m=><label key={m} className="flex items-center gap-1"><input type="checkbox" checked={form.meals.includes(m)} onChange={e=>setForm({...form,meals:e.target.checked?[...form.meals,m]:form.meals.filter(x=>x!==m)})}/>{m==="BF"?"Breakfast (Complimentary)":m}</label>)}</div></div>
             <label className="flex flex-col gap-1 text-[11px] font-semibold md:col-span-2 xl:col-span-3">Remarks / Special Instructions<textarea rows={2} value={form.remarks} onChange={e=>setForm({...form,remarks:e.target.value})} className="border border-[#b6aa96] bg-white px-2 py-1 font-normal"/></label>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#ddd4c3] pt-3">
             <button type="button" onClick={saveBooking} className="flex h-8 items-center gap-1 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white hover:bg-[#d77a10]"><Check className="size-3.5"/> {editingId?"Save Amendment":"Save Reservation"}</button>
             <button type="button" onClick={()=>{setMode("list");resetForm();}} className="h-8 border border-[#b5a78f] bg-white px-4 text-[11px]">Cancel</button>
-            <span className="ml-auto text-[10px] text-[#786d5b]">Room number is assigned separately after reservation.</span>
+            <span className="ml-auto text-[10px] text-[#786d5b]">Room number is assigned separately after reservation. All tariffs are in PKR.</span>
           </div>
-        </div>}
+        </div></div></div>}
         {message && <div role="status" className="border-t border-[#d8c8a8] bg-[#fff8e9] px-3 py-2 text-[11px] text-[#655333]">{message}</div>}
       </div>
 
@@ -277,7 +300,7 @@ function ReservationsPage() {
       {showAudit && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="max-h-[85vh] w-full max-w-4xl overflow-auto border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="sticky top-0 flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Reservation Audit Trail <button type="button" onClick={()=>setShowAudit(false)} aria-label="Close"><XCircle className="size-4"/></button></header><div className="overflow-x-auto p-3"><table className="w-full min-w-[650px] border-collapse text-left text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Date / Time (PKT)","Booking No.","Action","User / ID","Details"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2">{h}</th>)}</tr></thead><tbody>{audit.map(e=><tr key={e.id}><td className="border border-[#e0d8c9] px-2 py-2">{new Intl.DateTimeFormat("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "medium" }).format(new Date(e.at))}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.reservationId}</td><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{e.action}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.actor}<div className="text-[9px] text-[#837866]">{e.actorId ?? "Legacy event"}</div></td><td className="border border-[#e0d8c9] px-2 py-2">{e.detail}</td></tr>)}</tbody></table>{audit.length===0 && <p className="py-8 text-center text-[11px] text-[#786d5b]">No audit events recorded yet.</p>}</div></div></div>}
       {showRates && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-2xl border border-[#95866c] bg-[#fffefa] shadow-2xl">
         <header className="flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Rate Information <button type="button" onClick={()=>setShowRates(false)} aria-label="Close"><XCircle className="size-4"/></button></header>
-        <div className="p-3"><p className="mb-2 text-[10px] text-[#786d5b]">Configure demo rates by room category. These values are used to prefill the booking form and are not official hotel tariffs until confirmed.</p>
+        <div className="p-3"><p className="mb-2 text-[10px] text-[#786d5b]">Configure demo rates by room category in PKR. These values prefill the booking form and are not official hotel tariffs until confirmed.</p>
           <div className="overflow-x-auto"><table className="w-full min-w-[480px] border-collapse text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Room Type","Rate Description","Single Rate","Double Rate"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2 text-left">{h}</th>)}</tr></thead><tbody>{rateDraft.map((r,i)=><tr key={r.code}><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.code}</td><td className="border border-[#e0d8c9] p-1"><input value={r.description} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,description:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.single} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,single:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td><td className="border border-[#e0d8c9] p-1"><input type="number" value={r.double} onChange={e=>setRateDraft(old=>old.map((v,j)=>j===i?{...v,double:e.target.value}:v))} className="h-7 w-full border border-[#c5baa6] px-2"/></td></tr>)}</tbody></table></div>
           <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={()=>setShowRates(false)} className="h-8 border border-[#b5a78f] bg-white px-3 text-[11px]">Close</button><button type="button" onClick={saveRates} className="h-8 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white">Save Rates</button></div>
         </div>
