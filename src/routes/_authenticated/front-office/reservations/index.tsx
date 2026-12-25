@@ -22,7 +22,7 @@ type Rate = { code: string; description: string; single: string; double: string 
 const STORAGE_KEY = "global-palace-pms-reservations-v1";
 const RATE_KEY = "global-palace-pms-rates-v1";
 const AUDIT_KEY = "global-palace-pms-audit-v1";
-const roomNumbers = Array.from({ length: 40 }, (_, i) => `R${String(i + 1).padStart(2, "0")}`);
+const roomNumbers = Array.from({ length: 40 }, (_, i) => `${Math.floor(i / 10) + 1}${String((i % 10) + 1).padStart(2, "0")}`);
 const roomTypes = ["DLX", "STW", "DTQ", "STT", "SUT"];
 const billingOptions: Billing[] = ["Self Payment", "RO PTC", "BTC All", "RM BTC"];
 const blankRates: Rate[] = roomTypes.map(code => ({ code, description: "", single: "", double: "" }));
@@ -85,10 +85,35 @@ function ReservationsPage() {
   const nights = Math.max(0, Math.round((new Date(form.departure + "T12:00:00").getTime() - new Date(form.arrival + "T12:00:00").getTime()) / 86400000));
   const editing = records.find(r => r.id === editingId);
   const occupiedRooms = records.filter(r => r.status === "Checked-in" && r.roomNumber).map(r => r.roomNumber as string);
-  const availableRooms = roomNumbers.filter(room => !records.some(r =>
-    r.id !== assigning?.id && r.roomNumber === room && (r.status === "Checked-in" || r.status === "Confirmed") &&
-    Boolean(assigning) && r.arrival < (assigning?.departure ?? "") && (assigning?.arrival ?? "") < r.departure
-  ));
+  const availableRooms = roomNumbers.filter(room => {
+    if (!assigning) return true;
+    let physicalRoom: { number?: string; type?: string; status?: string } | undefined;
+    try {
+      const savedRooms = JSON.parse(window.localStorage.getItem("global-palace-pms-room-status-v1") ?? "[]") as Array<{ number?: string; type?: string; status?: string }>;
+      physicalRoom = savedRooms.find(item => item.number === room);
+    } catch { /* Use reservation overlap checks if room-status data is unreadable. */ }
+    const statusAllowsUse = !physicalRoom || physicalRoom.status === "Vacant" ||
+      (physicalRoom.number === assigning.roomNumber && physicalRoom.status === "Reservation");
+    const categoryMatches = !physicalRoom || physicalRoom.type === assigning.roomType;
+    const reservationAllowsUse = !records.some(r =>
+      r.id !== assigning.id && r.roomNumber === room && (r.status === "Checked-in" || r.status === "Confirmed") &&
+      r.arrival < assigning.departure && assigning.arrival < r.departure
+    );
+    return statusAllowsUse && categoryMatches && reservationAllowsUse;
+  });
+  function setPhysicalRoomStatus(roomNumber: string | undefined, status: "Vacant" | "Reservation" | "Occupied" | "Dirty", guest = "") {
+    if (!roomNumber) return;
+    try {
+      const key = "global-palace-pms-room-status-v1";
+      const saved = JSON.parse(window.localStorage.getItem(key) ?? "[]") as Array<Record<string, unknown>>;
+      if (!Array.isArray(saved) || saved.length !== 40) return;
+      const updated = saved.map(room => room.number === roomNumber
+        ? { ...room, status, guest, updatedAt: new Date().toISOString(), updatedBy: auth.user?.displayName || auth.user?.email || "Front Office" }
+        : room);
+      window.localStorage.setItem(key, JSON.stringify(updated));
+    } catch { /* Reservation records remain intact if the room-status register is unavailable. */ }
+  }
+
   function logEvent(reservationId: string, action: string, detail: string) {
     setAudit(old => [{ id: crypto.randomUUID(), reservationId, action, actor: auth.user?.displayName || auth.user?.email || "Staff user", actorId: auth.user?.id ?? null, at: new Date().toISOString(), detail }, ...old]);
   }
@@ -146,6 +171,8 @@ function ReservationsPage() {
     if (!assigning || !selectedRoom) { setMessage("Select an available room before saving assignment."); return; }
     if (!availableRooms.includes(selectedRoom)) { setMessage("That room is not available for the selected stay dates."); return; }
     setRecords(old => old.map(r => r.id === assigning.id ? { ...r, roomNumber: selectedRoom } : r));
+    if (assigning.roomNumber && assigning.roomNumber !== selectedRoom) setPhysicalRoomStatus(assigning.roomNumber, "Vacant");
+    setPhysicalRoomStatus(selectedRoom, "Reservation", assigning.guestName);
     logEvent(assigning.id, "ROOM ASSIGNED", assigning.guestName + " · Room " + selectedRoom + " · " + assigning.arrival + " to " + assigning.departure);
     setAssigning(null); setAssignmentOnly(false); setMessage("Room " + selectedRoom + " assigned to " + assigning.guestName + ".");
   }
@@ -153,6 +180,7 @@ function ReservationsPage() {
     if (!record.roomNumber || record.status === "Checked-in") return;
     if (!window.confirm("Remove room " + record.roomNumber + " from " + record.guestName + "?")) return;
     setRecords(old => old.map(r => r.id === record.id ? { ...r, roomNumber: undefined } : r));
+    setPhysicalRoomStatus(record.roomNumber, "Vacant");
     logEvent(record.id, "ROOM UNASSIGNED", record.guestName + " · Room " + record.roomNumber);
     setMessage("Room assignment removed from " + record.id + ".");
   }
@@ -161,6 +189,7 @@ function ReservationsPage() {
     if (!availableRooms.includes(selectedRoom)) { setMessage("That room is no longer available for these stay dates. Select another room."); return; }
     const at = new Date().toISOString();
     setRecords(old => old.map(r => r.id === assigning.id ? { ...r, status: "Checked-in", roomNumber: selectedRoom, checkedInAt: at } : r));
+    setPhysicalRoomStatus(selectedRoom, "Occupied", assigning.guestName);
     logEvent(assigning.id, "CHECK-IN", `${assigning.guestName} · Room ${selectedRoom}`);
     setAssigning(null); setAssignmentOnly(false); setMessage(assigning.guestName + " checked in to " + selectedRoom + ".");
   }
@@ -169,6 +198,7 @@ function ReservationsPage() {
     if (!window.confirm(`Confirm checkout for ${record.guestName} from room ${record.roomNumber ?? "—"}?`)) return;
     const at = new Date().toISOString();
     setRecords(old => old.map(r => r.id === record.id ? { ...r, status: "Checked-out", checkedOutAt: at } : r));
+    setPhysicalRoomStatus(record.roomNumber, "Dirty", "");
     logEvent(record.id, "CHECK-OUT", `${record.guestName} · Room ${record.roomNumber ?? "—"}`);
     setMessage(`${record.guestName} checked out. Room ${record.roomNumber ?? ""} is now awaiting housekeeping status update.`);
   }
