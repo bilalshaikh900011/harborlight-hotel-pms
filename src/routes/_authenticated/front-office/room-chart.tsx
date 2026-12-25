@@ -19,7 +19,8 @@ type ChartReservation = { id: string; guestName: string; arrival: string; depart
 const RESERVATION_KEY = "global-palace-pms-reservations-v1";
 function dateKey(d: Date) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
 function RoomChartPage() {
-  const [records, setRecords] = useState<ChartReservation[]>([]);\n  useEffect(() => { const read = () => { try { setRecords(JSON.parse(window.localStorage.getItem(RESERVATION_KEY) ?? "[]") as ChartReservation[]); } catch { setRecords([]); } }; read(); window.addEventListener("focus", read); const timer = window.setInterval(read, 2000); return () => { window.removeEventListener("focus", read); window.clearInterval(timer); }; }, []);
+  const [records, setRecords] = useState<ChartReservation[]>([]);
+  useEffect(() => { const read = () => { try { setRecords(JSON.parse(window.localStorage.getItem(RESERVATION_KEY) ?? "[]") as ChartReservation[]); } catch { setRecords([]); } }; read(); window.addEventListener("focus", read); const timer = window.setInterval(read, 2000); return () => { window.removeEventListener("focus", read); window.clearInterval(timer); }; }, []);
   const [anchor, setAnchor] = useState(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
