@@ -37,6 +37,7 @@ function ReservationsPage() {
   const [rates, setRates] = useState<Rate[]>(blankRates);
   const [audit, setAudit] = useState<AuditEvent[]>([]);
   const [assigning, setAssigning] = useState<Reservation | null>(null);
+  const [assignmentOnly, setAssignmentOnly] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState("");
   const [showAudit, setShowAudit] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -130,12 +131,30 @@ function ReservationsPage() {
     logEvent(record.id, "CANCEL", `${record.guestName} · ${record.arrival} to ${record.departure}`);
     setMessage("Reservation " + record.id + " cancelled.");
   }
+  function beginAssignment(record: Reservation) {
+    if (record.status !== "Confirmed") return;
+    setAssignmentOnly(true); setAssigning(record); setSelectedRoom(record.roomNumber ?? availableRooms[0] ?? "");
+  }
   function beginCheckIn(record: Reservation) {
     if (record.status !== "Confirmed") return;
     if (record.arrival > today()) { setMessage(`Check-in is not available before the arrival date (${record.arrival}). Amend the reservation or wait until arrival day.`); return; }
     if (record.departure <= today()) { setMessage("This reservation's departure date has passed. Amend the stay dates before check-in."); return; }
-    setAssigning(record);
-    setSelectedRoom(availableRooms[0] ?? "");
+    setAssignmentOnly(false); setAssigning(record);
+    setSelectedRoom(record.roomNumber ?? availableRooms[0] ?? "");
+  }
+  function confirmAssignment() {
+    if (!assigning || !selectedRoom) { setMessage("Select an available room before saving assignment."); return; }
+    if (!availableRooms.includes(selectedRoom)) { setMessage("That room is not available for the selected stay dates."); return; }
+    setRecords(old => old.map(r => r.id === assigning.id ? { ...r, roomNumber: selectedRoom } : r));
+    logEvent(assigning.id, "ROOM ASSIGNED", assigning.guestName + " · Room " + selectedRoom + " · " + assigning.arrival + " to " + assigning.departure);
+    setAssigning(null); setAssignmentOnly(false); setMessage("Room " + selectedRoom + " assigned to " + assigning.guestName + ".");
+  }
+  function removeRoomAssignment(record: Reservation) {
+    if (!record.roomNumber || record.status === "Checked-in") return;
+    if (!window.confirm("Remove room " + record.roomNumber + " from " + record.guestName + "?")) return;
+    setRecords(old => old.map(r => r.id === record.id ? { ...r, roomNumber: undefined } : r));
+    logEvent(record.id, "ROOM UNASSIGNED", record.guestName + " · Room " + record.roomNumber);
+    setMessage("Room assignment removed from " + record.id + ".");
   }
   function confirmCheckIn() {
     if (!assigning || !selectedRoom) { setMessage("Select an available room before check-in."); return; }
@@ -143,7 +162,7 @@ function ReservationsPage() {
     const at = new Date().toISOString();
     setRecords(old => old.map(r => r.id === assigning.id ? { ...r, status: "Checked-in", roomNumber: selectedRoom, checkedInAt: at } : r));
     logEvent(assigning.id, "CHECK-IN", `${assigning.guestName} · Room ${selectedRoom}`);
-    setAssigning(null); setMessage(`${assigning.guestName} checked in to ${selectedRoom}.`);
+    setAssigning(null); setAssignmentOnly(false); setMessage(assigning.guestName + " checked in to " + selectedRoom + ".");
   }
   function checkOut(record: Reservation) {
     if (record.status !== "Checked-in") return;
@@ -184,7 +203,7 @@ function ReservationsPage() {
               <thead className="bg-[#eee6d7] text-[#4a4133]"><tr>{["Booking No.","Guest Name","Arrival","Departure","Room Type","Room","Pax","Billing","Status","Actions"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2 font-semibold">{h}</th>)}</tr></thead>
               <tbody>{filtered.map(r=><tr key={r.id} className="odd:bg-white even:bg-[#faf8f2] hover:bg-[#fff5e4]">
                 <td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.id}</td><td className="border border-[#e0d8c9] px-2 py-2">{r.guestName}<div className="text-[9px] text-[#837866]">{r.mobile}</div></td><td className="border border-[#e0d8c9] px-2 py-2">{r.arrival}</td><td className="border border-[#e0d8c9] px-2 py-2">{r.departure}</td><td className="border border-[#e0d8c9] px-2 py-2">{r.roomType}</td><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{r.roomNumber ?? "—"}</td><td className="border border-[#e0d8c9] px-2 py-2">{r.adults}A / {r.children}C</td><td className="border border-[#e0d8c9] px-2 py-2">{r.billing}</td><td className="border border-[#e0d8c9] px-2 py-2"><span className={r.status==="Confirmed"?"text-[#24733c]":r.status==="Checked-in"?"font-semibold text-[#176b9a]":r.status==="Checked-out"?"text-[#665b4b]":"text-[#a23c32]"}>{r.status}</span></td>
-                <td className="border border-[#e0d8c9] px-2 py-1"><div className="flex gap-1"><button type="button" title="Amend Booking" disabled={r.status==="Cancelled"} onClick={()=>startEdit(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white disabled:opacity-40"><Pencil className="size-3.5"/></button><button type="button" title="Cancel Booking" disabled={r.status!=="Confirmed"} onClick={()=>cancelBooking(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#a43f31] disabled:opacity-40"><XCircle className="size-3.5"/></button>{r.status==="Confirmed" && <button type="button" title="Assign Room & Check-in" onClick={()=>beginCheckIn(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#176b9a]"><LogIn className="size-3.5"/></button>}{r.status==="Checked-in" && <button type="button" title="Check-out" onClick={()=>checkOut(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#24733c]"><LogOut className="size-3.5"/></button>}</div></td>
+                <td className="border border-[#e0d8c9] px-2 py-1"><div className="flex gap-1"><button type="button" title="Amend Booking" disabled={r.status==="Cancelled"} onClick={()=>startEdit(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white disabled:opacity-40"><Pencil className="size-3.5"/></button><button type="button" title="Cancel Booking" disabled={r.status!=="Confirmed"} onClick={()=>cancelBooking(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#a43f31] disabled:opacity-40"><XCircle className="size-3.5"/></button>{r.status==="Confirmed" && <><button type="button" title="Assign Room" onClick={()=>beginAssignment(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#8a641e]"><CalendarDays className="size-3.5"/></button><button type="button" title="Check-in" onClick={()=>beginCheckIn(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#176b9a]"><LogIn className="size-3.5"/></button>{r.roomNumber && <button type="button" title="Remove Room Assignment" onClick={()=>removeRoomAssignment(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#a43f31]"><XCircle className="size-3.5"/></button>}</>}{r.status==="Checked-in" && <button type="button" title="Check-out" onClick={()=>checkOut(r)} className="grid size-7 place-items-center border border-[#b9ad98] bg-white text-[#24733c]"><LogOut className="size-3.5"/></button>}</div></td>
               </tr>)}</tbody>
             </table>
             {filtered.length===0 && <div className="border border-t-0 border-[#e0d8c9] py-12 text-center text-[12px] text-[#776d5b]">No reservations found. Select New Booking to create the first reservation.</div>}
@@ -221,7 +240,7 @@ function ReservationsPage() {
       </div>
 
 
-      {assigning && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-md border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Room Assignment &amp; Check-in</header><div className="space-y-3 p-4"><div className="text-[11px] text-[#625743]">Guest: <strong>{assigning.guestName}</strong> · Category: <strong>{assigning.roomType}</strong></div><label className="flex flex-col gap-1 text-[11px] font-semibold">Available Room<select value={selectedRoom} onChange={e=>setSelectedRoom(e.target.value)} className="h-9 border border-[#b6aa96] bg-white px-2 font-normal"><option value="">Select Room</option>{availableRooms.map(room=><option key={room} value={room}>{room}</option>)}</select></label>{availableRooms.length===0 && <p className="text-[11px] text-[#a43f31]">No rooms are currently available for assignment.</p>}<p className="text-[10px] text-[#786d5b]">Demo room numbers R01–R40 are temporary until the hotel's actual room-number/category mapping is configured.</p><div className="flex justify-end gap-2"><button type="button" onClick={()=>setAssigning(null)} className="h-8 border border-[#b5a78f] bg-white px-3 text-[11px]">Cancel</button><button type="button" disabled={!selectedRoom} onClick={confirmCheckIn} className="h-8 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white disabled:opacity-50">Confirm Check-in</button></div></div></div></div>}
+      {assigning && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-md border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">{assignmentOnly ? "Assign Guest Room" : "Room Assignment & Check-in"}</header><div className="space-y-3 p-4"><div className="text-[11px] text-[#625743]">Guest: <strong>{assigning.guestName}</strong> · Category: <strong>{assigning.roomType}</strong></div><label className="flex flex-col gap-1 text-[11px] font-semibold">Available Room<select value={selectedRoom} onChange={e=>setSelectedRoom(e.target.value)} className="h-9 border border-[#b6aa96] bg-white px-2 font-normal"><option value="">Select Room</option>{availableRooms.map(room=><option key={room} value={room}>{room}</option>)}</select></label>{availableRooms.length===0 && <p className="text-[11px] text-[#a43f31]">No rooms are currently available for assignment.</p>}<p className="text-[10px] text-[#786d5b]">Room assignment is separate from booking. Check-in is a separate operation.</p><div className="flex justify-end gap-2"><button type="button" onClick={()=>setAssigning(null)} className="h-8 border border-[#b5a78f] bg-white px-3 text-[11px]">Cancel</button><button type="button" disabled={!selectedRoom} onClick={assignmentOnly ? confirmAssignment : confirmCheckIn} className="h-8 border border-[#a65e13] bg-[#e98b20] px-4 text-[11px] font-semibold text-white disabled:opacity-50">{assignmentOnly ? "Save Room Assignment" : "Confirm Check-in"}</button></div></div></div></div>}
       {showAudit && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3" role="dialog" aria-modal="true"><div className="max-h-[85vh] w-full max-w-4xl overflow-auto border border-[#95866c] bg-[#fffefa] shadow-2xl"><header className="sticky top-0 flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Reservation Audit Trail <button type="button" onClick={()=>setShowAudit(false)} aria-label="Close"><XCircle className="size-4"/></button></header><div className="overflow-x-auto p-3"><table className="w-full min-w-[650px] border-collapse text-left text-[11px]"><thead className="bg-[#eee6d7]"><tr>{["Date / Time (PKT)","Booking No.","Action","User / ID","Details"].map(h=><th key={h} className="border border-[#d0c5b1] px-2 py-2">{h}</th>)}</tr></thead><tbody>{audit.map(e=><tr key={e.id}><td className="border border-[#e0d8c9] px-2 py-2">{new Intl.DateTimeFormat("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "medium" }).format(new Date(e.at))}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.reservationId}</td><td className="border border-[#e0d8c9] px-2 py-2 font-semibold">{e.action}</td><td className="border border-[#e0d8c9] px-2 py-2">{e.actor}<div className="text-[9px] text-[#837866]">{e.actorId ?? "Legacy event"}</div></td><td className="border border-[#e0d8c9] px-2 py-2">{e.detail}</td></tr>)}</tbody></table>{audit.length===0 && <p className="py-8 text-center text-[11px] text-[#786d5b]">No audit events recorded yet.</p>}</div></div></div>}
       {showRates && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-3" role="dialog" aria-modal="true"><div className="w-full max-w-2xl border border-[#95866c] bg-[#fffefa] shadow-2xl">
         <header className="flex items-center justify-between border-b border-[#c5b79c] bg-[#f5ead2] px-3 py-2 text-[13px] font-semibold">Rate Information <button type="button" onClick={()=>setShowRates(false)} aria-label="Close"><XCircle className="size-4"/></button></header>
