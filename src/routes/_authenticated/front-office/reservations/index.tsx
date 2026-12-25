@@ -222,6 +222,31 @@ function ReservationsPage() {
     setForm(old => ({ ...old, roomType:value, singleRate:rate?.single ?? old.singleRate, doubleRate:rate?.double ?? old.doubleRate }));
   }
 
+  useEffect(() => {
+    const handleFrontOfficeCommand = (event: Event) => {
+      const command = (event as CustomEvent<string>).detail;
+      setMessage("");
+      if (command === "Walk-ins") {
+        startWalkIn();
+      } else if (command === "Express Check-in") {
+        setMode("list");
+        setDateFilter(today());
+        setOperationalView("ARRIVALS");
+        setStatusFilter("ALL");
+        setQuery("");
+        setMessage("Express Check-in: select an expected arrival and use the Check-in action to complete room assignment and guest check-in.");
+      } else if (command === "Guest Management") {
+        setMode("list");
+        setOperationalView("ALL");
+        setStatusFilter("ALL");
+        setQuery("");
+        setMessage("Guest Management register opened. Search guests by name, booking number or mobile number.");
+      }
+    };
+    window.addEventListener("global-pms-front-office-command", handleFrontOfficeCommand);
+    return () => window.removeEventListener("global-pms-front-office-command", handleFrontOfficeCommand);
+  }, []);
+
   function openReservationCommand(command: string) {
     setMessage("");
     if (command === "Room Booking") { startNew(); return; }
