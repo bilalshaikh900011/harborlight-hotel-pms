@@ -27,7 +27,7 @@ const moduleToolbar = [
 ] as const;
 
 const footerActions = [
-  [Database, "FX Connect"], [RefreshCw, "Sys Update"], [Keyboard, "HotKey"],
+  [Database, "FX Connect"], [RefreshCw, "SOS Update"], [Keyboard, "HotKey"],
   [Settings2, "Other"], [Bell, "Events"], [FileClock, "Last Updated"],
   [ListTodo, "To-Do"], [CircleHelp, "Load Form"],
 ] as const;
@@ -120,28 +120,28 @@ export function AppShell({ auth }: { auth: AuthState }) {
         </div>
       </header>
 
-      <nav aria-label="Main modules" className="flex min-h-[48px] shrink-0 items-center gap-1 overflow-x-auto border-b border-[#c66b00] bg-[#ff8a00] px-2 shadow-sm">
+      <nav aria-label="Main modules" className="flex h-[42px] min-h-[42px] shrink-0 items-center gap-0.5 overflow-x-auto border-b border-[#c66b00] bg-[#ff8a00] px-1 shadow-sm">
         {moduleToolbar.map(([Icon, label], index) => (
           <div key={label} title={label} aria-label={label}
-            className={cn("flex h-[54px] min-w-[62px] shrink-0 items-center justify-center border-r border-white/15 px-3 text-white/90", index === 0 && "bg-[#e87900] text-white")}>
-            <Icon className="size-7 stroke-[1.8]" />
+            className={cn("flex h-[40px] min-w-[52px] shrink-0 items-center justify-center border-r border-white/15 px-2 text-white/90", index === 0 && "bg-[#e87900] text-white")}>
+            <Icon className="size-5 stroke-[1.8]" />
           </div>
         ))}
-        <div title="24/7 Support" className="ml-auto mr-2 flex size-11 shrink-0 items-center justify-center border-2 border-white/70 text-white"><Headset className="size-6" /></div>
+        <div title="24/7 Support" className="ml-auto mr-1 flex size-8 shrink-0 items-center justify-center border border-white/70 text-white"><Headset className="size-5" /></div>
       </nav>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {!isDashboard && <aside className={cn("ids-leftnav h-full w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[24%] xl:w-[23%]", mobileMenu ? "block" : "hidden")}>
+        {!isDashboard && <aside className={cn("ids-leftnav h-full w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[20%] xl:w-[19%]", mobileMenu ? "block" : "hidden")}>
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold text-[#4d4a45] lg:hidden">FRONT OFFICE MENU</div>
           {navigation.map((group, index) => (
             <div key={group.key} className="border-b border-[#fffdf8]">
               <button type="button" aria-expanded={expandedGroup === group.key}
                 onClick={() => setExpandedGroup(current => current === group.key ? null : group.key)}
-                className={cn("flex min-h-[30px] w-full items-center gap-2 px-3 text-left text-[12px] font-semibold text-[#242424] hover:bg-[#f0e4cf]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
+                className={cn("flex min-h-[26px] w-full items-center gap-1.5 px-2.5 text-left text-[10px] font-semibold text-[#242424] hover:bg-[#f0e4cf]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
                 <span className="w-5 text-center text-[15px] text-[#746b5e]">{["Ⓡ", "▤", "▣", "◷", "♧", "▧", "⌕"][index]}</span>
                 <span className="flex-1">{group.label}</span><ChevronDown className={cn("size-3 transition-transform", expandedGroup === group.key && "rotate-180")} />
               </button>
-              {expandedGroup === group.key && <div className="bg-[#fffaf1] py-0.5">
+              {expandedGroup === group.key && <div className="bg-[#fffaf1] py-0">
                 {group.items.map(item => <button key={item} type="button"
                   onClick={() => {
                     if (["Express Check-in", "Walk-ins", "Guest Management"].includes(item)) {
@@ -168,7 +168,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
                     else if (item.includes("Arrivals") || item.includes("Departures") || item.includes("In-house")) void navigate({ to: "/front-office/reservations" });
                     else toast.info(item + " is available in the module menu; its workflow is being connected.");
                   }}
-                  className="block min-h-[23px] w-full border-l-2 border-transparent py-0.5 pl-9 pr-2 text-left text-[10px] text-[#4d473d] hover:border-[#e88a18] hover:bg-[#f7e9d0] hover:text-[#8a4d08]">{item}</button>)}
+                  className="block min-h-[20px] w-full border-l-2 border-transparent py-0 pl-7 pr-1.5 text-left text-[9px] text-[#4d473d] hover:border-[#e88a18] hover:bg-[#f7e9d0] hover:text-[#8a4d08]">{item}</button>)}
               </div>}
             </div>
           ))}
@@ -183,7 +183,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
           <div className="min-h-0 flex-1 overflow-auto"><Outlet /></div>
         </main>
 
-        {!isDashboard && <aside className="hidden h-full w-[21%] shrink-0 overflow-y-auto border-l border-[#d8cfbd] bg-[#f7f1e5] xl:block">
+        {!isDashboard && <aside className="hidden h-full w-[18%] shrink-0 overflow-y-auto border-l border-[#d8cfbd] bg-[#f7f1e5] xl:block">
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold tracking-wide text-[#5c554b]">STATISTICS</div>
           <div className="grid grid-cols-2">
             {[
@@ -196,9 +196,9 @@ export function AppShell({ auth }: { auth: AuthState }) {
                 if (label === "Rooms to sell") void navigate({ to: "/front-office/room-chart" });
                 else if (label === "Registered complaint") toast.info("Guest complaint register is not configured yet.");
                 else void navigate({ to: "/front-office/reservations" });
-              }} title={`Open ${label}`} className={cn("flex min-h-[88px] w-full flex-col items-center justify-center border-b border-[#ddd2bd] px-2 py-2 text-center transition-colors hover:bg-[#fff8eb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e58a19]", index % 2 === 0 && "border-r border-[#ddd2bd]")}>
-                <span className="mb-3 text-[11px] text-[#49443d]">{label}</span>
-                <span className="text-[23px] font-semibold leading-none text-[#e58a19]">{value}</span>
+              }} title={`Open ${label}`} className={cn("flex min-h-[72px] w-full flex-col items-center justify-center border-b border-[#ddd2bd] px-2 py-2 text-center transition-colors hover:bg-[#fff8eb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e58a19]", index % 2 === 0 && "border-r border-[#ddd2bd]")}>
+                <span className="mb-2 text-[10px] text-[#49443d]">{label}</span>
+                <span className="text-[20px] font-semibold leading-none text-[#e58a19]">{value}</span>
               </button>
             ))}
           </div>
@@ -206,7 +206,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
         </aside>}
       </div>
 
-      <footer className="flex min-h-[36px] shrink-0 flex-nowrap items-center gap-1 overflow-x-auto border-t border-[#a18d6d] bg-[#9d8968] px-2 py-1">
+      <footer className="flex min-h-[30px] shrink-0 flex-nowrap items-center gap-1 overflow-x-auto border-t border-[#a18d6d] bg-[#9d8968] px-2 py-1">
         {footerActions.map(([Icon, label]) => (
           <button type="button" key={label} title={label}
             onClick={() => {
@@ -216,7 +216,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
               else if (label === "Load Form") toast.info("Select a function from the module menu to load its form.");
               else toast.info(label + " utility is not connected to a live service yet.");
             }}
-            className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 border border-[#d5c6a9] bg-[#f4ead6] px-1.5 text-[9px] text-[#4e4639] shadow-[inset_0_1px_0_white] hover:bg-white hover:text-[#8a4d08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e88a18]">
+            className="inline-flex h-5 shrink-0 cursor-pointer items-center gap-1 border border-[#d5c6a9] bg-[#f4ead6] px-1.5 text-[9px] text-[#4e4639] shadow-[inset_0_1px_0_white] hover:bg-white hover:text-[#8a4d08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e88a18]">
             <Icon className="size-3.5" />{label}
           </button>
         ))}
