@@ -17,7 +17,7 @@ const navigation = [
   { label: "Day End process..", key: "dayend", items: ["Night Audit", "Business Date Closing", "Day End Reports"] },
   { label: "Guest History..", key: "history", items: ["Guest History", "Guest Profile", "Repeat Guest Search"] },
   { label: "Reports..", key: "reports", items: ["In-house List", "Expected Arrivals", "Expected Departures", "Actual Check-in", "Actual Checkout History", "Forecast", "Tariff for the Day", "FO Cashier Report"] },
-  { label: "Lookups..", key: "lookups", items: ["Room Types", "Room Numbers", "Market Segments", "Sources"] },
+  { label: "Lookups..", key: "lookups", items: ["Room Status", "Room Types", "Room Numbers", "Market Segments", "Sources"] },
 ] as const;
 
 const moduleToolbar = [
@@ -39,6 +39,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
   const router = useRouter();
   const [clock, setClock] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>("lookups");
   const [stats, setStats] = useState({ arrivals: 0, departures: 0, checkIns: 0, walkIns: 0, roomsToSell: 40, inhouseGuests: 0, extraChildren: 0 });
 
   useEffect(() => {
@@ -121,9 +122,24 @@ export function AppShell({ auth }: { auth: AuthState }) {
         {!isDashboard && <aside className={cn("ids-leftnav w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[34%]", mobileMenu ? "block" : "hidden")}>
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold text-[#4d4a45] lg:hidden">FRONT OFFICE MENU</div>
           {navigation.map((group, index) => (
-            <div key={group.key} className={cn("flex min-h-[37px] items-center gap-3 border-b border-[#fffdf8] px-4 text-[14px] font-semibold text-[#242424]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
-              <span className="w-5 text-center text-[15px] text-[#746b5e]">{["Ⓡ", "▤", "▣", "◷", "♧", "▧", "⌕"][index]}</span>
-              <span>{group.label}</span>
+            <div key={group.key} className="border-b border-[#fffdf8]">
+              <button type="button" aria-expanded={expandedGroup === group.key}
+                onClick={() => setExpandedGroup(current => current === group.key ? null : group.key)}
+                className={cn("flex min-h-[37px] w-full items-center gap-3 px-4 text-left text-[14px] font-semibold text-[#242424] hover:bg-[#f0e4cf]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
+                <span className="w-5 text-center text-[15px] text-[#746b5e]">{["Ⓡ", "▤", "▣", "◷", "♧", "▧", "⌕"][index]}</span>
+                <span className="flex-1">{group.label}</span><ChevronDown className={cn("size-3 transition-transform", expandedGroup === group.key && "rotate-180")} />
+              </button>
+              {expandedGroup === group.key && <div className="bg-[#fffaf1] py-1">
+                {group.items.map(item => <button key={item} type="button"
+                  onClick={() => {
+                    if (item === "Room Status" || item === "Room Cleaning" || item === "Clear Room") void navigate({ to: "/front-office/room-status" });
+                    else if (item.includes("Room") && (item.includes("Rack") || item.includes("Floor"))) void navigate({ to: "/front-office/room-chart" });
+                    else if (item.includes("Booking") || item.includes("Reservation") || item.includes("Guest Room")) void navigate({ to: "/front-office/reservations" });
+                    else if (item.includes("Arrivals") || item.includes("Departures") || item.includes("In-house")) void navigate({ to: "/front-office/reservations" });
+                    else toast.info(item + " is available in the module menu; its workflow is being connected.");
+                  }}
+                  className="block min-h-[28px] w-full border-l-2 border-transparent py-1 pl-12 pr-3 text-left text-[12px] text-[#4d473d] hover:border-[#e88a18] hover:bg-[#f7e9d0] hover:text-[#8a4d08]">{item}</button>)}
+              </div>}
             </div>
           ))}
         </aside>}
@@ -162,9 +178,17 @@ export function AppShell({ auth }: { auth: AuthState }) {
 
       <footer className="flex min-h-[48px] flex-wrap items-center gap-1 border-t border-[#a18d6d] bg-[#9d8968] px-2 py-1">
         {footerActions.map(([Icon, label]) => (
-          <div key={label} className="inline-flex h-7 items-center gap-1.5 border border-[#d5c6a9] bg-[#f4ead6] px-2 text-[10px] text-[#4e4639] shadow-[inset_0_1px_0_white]">
+          <button type="button" key={label} title={label}
+            onClick={() => {
+              if (label === "Last Updated") toast.info("System build and data timestamps will be shown here.");
+              else if (label === "HotKey") toast.info("Keyboard shortcuts: F2 New Reservation · F4 Search · F8 Room Status (shortcuts are being enabled).");
+              else if (label === "To-Do") toast.info("Front Office task list is being connected.");
+              else if (label === "Load Form") toast.info("Select a function from the module menu to load its form.");
+              else toast.info(label + " utility is not connected to a live service yet.");
+            }}
+            className="inline-flex h-7 cursor-pointer items-center gap-1.5 border border-[#d5c6a9] bg-[#f4ead6] px-2 text-[10px] text-[#4e4639] shadow-[inset_0_1px_0_white] hover:bg-white hover:text-[#8a4d08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e88a18]">
             <Icon className="size-3.5" />{label}
-          </div>
+          </button>
         ))}
         <span className="ml-auto flex items-center gap-1.5 px-2 text-[10px] text-white"><Clock3 className="size-3" />{clock}</span>
       </footer>
