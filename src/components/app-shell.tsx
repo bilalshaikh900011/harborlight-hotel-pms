@@ -146,13 +146,17 @@ export function AppShell({ auth }: { auth: AuthState }) {
               ["Rooms to sell", String(stats.roomsToSell)], ["Registered complaint", "0"],
               ["Inhouse Rooms/Guests", `${stats.checkIns} / ${stats.inhouseGuests}`], ["Extra Adult/Child", `0 / ${stats.extraChildren}`],
               ["Inhouse Foreign Rooms/Guests", "0 / 0"], ["Guest Block", "0"],            ].map(([label, value], index) => (
-              <div key={label} className={cn("flex min-h-[88px] flex-col items-center justify-center border-b border-[#ddd2bd] px-2 py-2 text-center", index % 2 === 0 && "border-r border-[#ddd2bd]")}>
+              <button type="button" key={label} onClick={() => {
+                if (label === "Rooms to sell") void navigate({ to: "/front-office/room-chart" });
+                else if (label === "Registered complaint") toast.info("Guest complaint register is not configured yet.");
+                else void navigate({ to: "/front-office/reservations" });
+              }} title={`Open ${label}`} className={cn("flex min-h-[88px] w-full flex-col items-center justify-center border-b border-[#ddd2bd] px-2 py-2 text-center transition-colors hover:bg-[#fff8eb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e58a19]", index % 2 === 0 && "border-r border-[#ddd2bd]")}>
                 <span className="mb-3 text-[11px] text-[#49443d]">{label}</span>
                 <span className="text-[23px] font-semibold leading-none text-[#e58a19]">{value}</span>
-              </div>
+              </button>
             ))}
           </div>
-          <div className="px-3 py-2 text-center text-[9px] text-[#988b78]">Live operational figures will be connected to PMS data.</div>
+          <div className="px-3 py-2 text-center text-[9px] text-[#988b78]">Select a statistic to open its Front Office register.</div>
         </aside>}
       </div>
 
