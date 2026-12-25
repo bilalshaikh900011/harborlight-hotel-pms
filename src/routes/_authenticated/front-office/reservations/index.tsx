@@ -86,16 +86,15 @@ function ReservationsPage() {
   const editing = records.find(r => r.id === editingId);
   const occupiedRooms = records.filter(r => r.status === "Checked-in" && r.roomNumber).map(r => r.roomNumber as string);
   const availableRooms = roomNumbers.filter(room => {
-    if (!assigning) return true;
     let physicalRoom: { number?: string; type?: string; status?: string } | undefined;
     try {
       const savedRooms = JSON.parse(window.localStorage.getItem("global-palace-pms-room-status-v1") ?? "[]") as Array<{ number?: string; type?: string; status?: string }>;
       physicalRoom = savedRooms.find(item => item.number === room);
     } catch { /* Use reservation overlap checks if room-status data is unreadable. */ }
     const statusAllowsUse = !physicalRoom || physicalRoom.status === "Vacant" ||
-      (physicalRoom.number === assigning.roomNumber && physicalRoom.status === "Reservation");
-    const categoryMatches = !physicalRoom || physicalRoom.type === assigning.roomType;
-    const reservationAllowsUse = !records.some(r =>
+      (Boolean(assigning) && physicalRoom.number === assigning?.roomNumber && physicalRoom.status === "Reservation");
+    const categoryMatches = !assigning || !physicalRoom || physicalRoom.type === assigning.roomType;
+    const reservationAllowsUse = !assigning || !records.some(r =>
       r.id !== assigning.id && r.roomNumber === room && (r.status === "Checked-in" || r.status === "Confirmed") &&
       r.arrival < assigning.departure && assigning.arrival < r.departure
     );
