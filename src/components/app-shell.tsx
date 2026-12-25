@@ -38,9 +38,15 @@ export function AppShell({ auth }: { auth: AuthState }) {
   const isDashboard = pathname === "/dashboard";
   const router = useRouter();
   const [clock, setClock] = useState("");
+  const [businessDate, setBusinessDate] = useState(DEMO_BUSINESS_DATE);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [expandedGroup, setExpandedGroup] = useState<string | null>("lookups");
   const [stats, setStats] = useState({ arrivals: 0, departures: 0, checkIns: 0, walkIns: 0, roomsToSell: 40, inhouseGuests: 0, extraChildren: 0 });
+
+  useEffect(() => {
+    const savedBusinessDate = window.localStorage.getItem("global-palace-pms-business-date-v1");
+    if (savedBusinessDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(savedBusinessDate)) setBusinessDate(savedBusinessDate);
+  }, []);
 
   useEffect(() => {
     const update = () => setClock(new Intl.DateTimeFormat("en-GB", {
@@ -85,14 +91,14 @@ export function AppShell({ auth }: { auth: AuthState }) {
 
   const displayName = auth.user?.displayName ?? "";
   return (
-    <div className="ids-desktop flex min-h-screen flex-col bg-[#e7e3d9] text-[#222]">
-      <header className="flex min-h-[48px] items-center justify-between border-b border-[#c9c9c9] bg-[#fafafa] px-3 text-[#303030]">
+    <div className="ids-desktop flex h-dvh min-h-[600px] flex-col overflow-hidden bg-[#e7e3d9] text-[#222]">
+      <header className="flex min-h-[40px] shrink-0 items-center justify-between border-b border-[#c9c9c9] bg-[#fafafa] px-3 text-[#303030]">
         <div className="min-w-0">
           <div className="truncate text-[13px] font-semibold tracking-tight">GLOBAL PALACE HOTELS &amp; BANQUETS <span className="font-normal text-[#777]">— HOTEL MANAGEMENT SYSTEM</span></div>
           <div className="flex gap-4 text-[10px] text-[#555]"><span>User</span><span>Info.</span></div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="hidden text-[10px] text-[#666] xl:inline">Business Date: {formatDemoDate(DEMO_BUSINESS_DATE)}</span>
+          <span className="hidden text-[10px] text-[#666] xl:inline">Business Date: {formatDemoDate(businessDate)}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 gap-1 px-2 text-[11px] text-[#444] hover:bg-[#eee]">
@@ -108,7 +114,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
         </div>
       </header>
 
-      <nav aria-label="Main modules" className="flex min-h-[64px] items-center gap-1 overflow-x-auto border-b border-[#c66b00] bg-[#ff8a00] px-2 shadow-sm">
+      <nav aria-label="Main modules" className="flex min-h-[48px] shrink-0 items-center gap-1 overflow-x-auto border-b border-[#c66b00] bg-[#ff8a00] px-2 shadow-sm">
         {moduleToolbar.map(([Icon, label], index) => (
           <div key={label} title={label} aria-label={label}
             className={cn("flex h-[54px] min-w-[62px] shrink-0 items-center justify-center border-r border-white/15 px-3 text-white/90", index === 0 && "bg-[#e87900] text-white")}>
@@ -118,42 +124,59 @@ export function AppShell({ auth }: { auth: AuthState }) {
         <div title="24/7 Support" className="ml-auto mr-2 flex size-11 shrink-0 items-center justify-center border-2 border-white/70 text-white"><Headset className="size-6" /></div>
       </nav>
 
-      <div className="flex min-h-0 flex-1">
-        {!isDashboard && <aside className={cn("ids-leftnav w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[34%]", mobileMenu ? "block" : "hidden")}>
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {!isDashboard && <aside className={cn("ids-leftnav h-full w-full shrink-0 overflow-y-auto border-r border-[#d8cfbd] bg-[#f7f1e5] lg:block lg:w-[24%] xl:w-[23%]", mobileMenu ? "block" : "hidden")}>
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold text-[#4d4a45] lg:hidden">FRONT OFFICE MENU</div>
           {navigation.map((group, index) => (
             <div key={group.key} className="border-b border-[#fffdf8]">
               <button type="button" aria-expanded={expandedGroup === group.key}
                 onClick={() => setExpandedGroup(current => current === group.key ? null : group.key)}
-                className={cn("flex min-h-[37px] w-full items-center gap-3 px-4 text-left text-[14px] font-semibold text-[#242424] hover:bg-[#f0e4cf]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
+                className={cn("flex min-h-[30px] w-full items-center gap-2 px-3 text-left text-[12px] font-semibold text-[#242424] hover:bg-[#f0e4cf]", index === 0 && "border-l-[4px] border-l-[#e88a18]")}>
                 <span className="w-5 text-center text-[15px] text-[#746b5e]">{["Ⓡ", "▤", "▣", "◷", "♧", "▧", "⌕"][index]}</span>
                 <span className="flex-1">{group.label}</span><ChevronDown className={cn("size-3 transition-transform", expandedGroup === group.key && "rotate-180")} />
               </button>
-              {expandedGroup === group.key && <div className="bg-[#fffaf1] py-1">
+              {expandedGroup === group.key && <div className="bg-[#fffaf1] py-0.5">
                 {group.items.map(item => <button key={item} type="button"
                   onClick={() => {
-                    if (item === "Room Status" || item === "Room Cleaning" || item === "Clear Room") void navigate({ to: "/front-office/room-status" });
+                    if (["Express Check-in", "Walk-ins", "Guest Management"].includes(item)) {
+                      window.dispatchEvent(new CustomEvent("global-pms-front-office-command", { detail: item }));
+                      void navigate({ to: "/front-office/reservations" });
+                    }
+                    else if (item === "Business Date Closing") {
+                      if (window.confirm(`Close business date ${businessDate} and advance to the next date? Complete Night Audit first.`)) {
+                        const [year, month, day] = businessDate.split("-").map(Number);
+                        const next = new Date(Date.UTC(year, month - 1, day + 1));
+                        const nextDate = `${next.getUTCFullYear()}-${String(next.getUTCMonth()+1).padStart(2,"0")}-${String(next.getUTCDate()).padStart(2,"0")}`;
+                        window.localStorage.setItem("global-palace-pms-business-date-v1", nextDate);
+                        const history = JSON.parse(window.localStorage.getItem("global-palace-pms-business-date-audit-v1") ?? "[]") as Array<{from:string;to:string;at:string}>;
+                        history.unshift({ from: businessDate, to: nextDate, at: new Date().toISOString() });
+                        window.localStorage.setItem("global-palace-pms-business-date-audit-v1", JSON.stringify(history));
+                        setBusinessDate(nextDate);
+                        toast.success(`Business Date advanced to ${formatDemoDate(nextDate)}.`);
+                      }
+                    }
+                    else if (item === "Room Status" || item === "Room Cleaning" || item === "Clear Room") void navigate({ to: "/front-office/room-status" });
                     else if (item.includes("Room") && (item.includes("Rack") || item.includes("Floor"))) void navigate({ to: "/front-office/room-chart" });
                     else if (item.includes("Booking") || item.includes("Reservation") || item.includes("Guest Room")) void navigate({ to: "/front-office/reservations" });
                     else if (item.includes("Arrivals") || item.includes("Departures") || item.includes("In-house")) void navigate({ to: "/front-office/reservations" });
                     else toast.info(item + " is available in the module menu; its workflow is being connected.");
                   }}
-                  className="block min-h-[28px] w-full border-l-2 border-transparent py-1 pl-12 pr-3 text-left text-[12px] text-[#4d473d] hover:border-[#e88a18] hover:bg-[#f7e9d0] hover:text-[#8a4d08]">{item}</button>)}
+                  className="block min-h-[23px] w-full border-l-2 border-transparent py-0.5 pl-9 pr-2 text-left text-[10px] text-[#4d473d] hover:border-[#e88a18] hover:bg-[#f7e9d0] hover:text-[#8a4d08]">{item}</button>)}
               </div>}
             </div>
           ))}
         </aside>}
 
-        <main className="min-w-0 flex-1 bg-white">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white">
           {!isDashboard && <div className="flex min-h-10 items-center justify-between border-b border-[#e6e0d6] px-4">
             <button type="button" className="text-[11px] font-semibold text-[#574b3d] lg:hidden" onClick={() => setMobileMenu((value) => !value)}>{mobileMenu ? "Hide Menu" : "Front Office Menu"}</button>
             <span className="hidden w-full text-center text-[18px] font-bold text-[#555] lg:block">FRONT OFFICE</span>
             <span className="text-[10px] text-[#8a8176] lg:hidden">{formatDemoDate(DEMO_BUSINESS_DATE)}</span>
           </div>}
-          <div className="min-h-[calc(100vh-162px)]"><Outlet /></div>
+          <div className="min-h-0 flex-1 overflow-auto"><Outlet /></div>
         </main>
 
-        {!isDashboard && <aside className="hidden w-[28%] shrink-0 border-l border-[#d8cfbd] bg-[#f7f1e5] xl:block">
+        {!isDashboard && <aside className="hidden h-full w-[21%] shrink-0 overflow-y-auto border-l border-[#d8cfbd] bg-[#f7f1e5] xl:block">
           <div className="border-b border-[#ddd2bd] px-4 py-3 text-[17px] font-bold tracking-wide text-[#5c554b]">STATISTICS</div>
           <div className="grid grid-cols-2">
             {[
@@ -176,7 +199,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
         </aside>}
       </div>
 
-      <footer className="flex min-h-[48px] flex-wrap items-center gap-1 border-t border-[#a18d6d] bg-[#9d8968] px-2 py-1">
+      <footer className="flex min-h-[36px] shrink-0 flex-nowrap items-center gap-1 overflow-x-auto border-t border-[#a18d6d] bg-[#9d8968] px-2 py-1">
         {footerActions.map(([Icon, label]) => (
           <button type="button" key={label} title={label}
             onClick={() => {
@@ -186,11 +209,11 @@ export function AppShell({ auth }: { auth: AuthState }) {
               else if (label === "Load Form") toast.info("Select a function from the module menu to load its form.");
               else toast.info(label + " utility is not connected to a live service yet.");
             }}
-            className="inline-flex h-7 cursor-pointer items-center gap-1.5 border border-[#d5c6a9] bg-[#f4ead6] px-2 text-[10px] text-[#4e4639] shadow-[inset_0_1px_0_white] hover:bg-white hover:text-[#8a4d08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e88a18]">
+            className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 border border-[#d5c6a9] bg-[#f4ead6] px-1.5 text-[9px] text-[#4e4639] shadow-[inset_0_1px_0_white] hover:bg-white hover:text-[#8a4d08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e88a18]">
             <Icon className="size-3.5" />{label}
           </button>
         ))}
-        <span className="ml-auto flex items-center gap-1.5 px-2 text-[10px] text-white"><Clock3 className="size-3" />{clock}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-1.5 px-2 text-[9px] text-white"><Clock3 className="size-3" />{clock}</span>
       </footer>
     </div>
   );
