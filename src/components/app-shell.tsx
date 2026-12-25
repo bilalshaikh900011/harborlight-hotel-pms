@@ -145,7 +145,8 @@ export function AppShell({ auth }: { auth: AuthState }) {
                 {group.items.map(item => <button key={item} type="button"
                   onClick={() => {
                     if (["Express Check-in", "Walk-ins", "Guest Management"].includes(item)) {
-                      window.localStorage.setItem("global-pms-pending-front-office-command", item);\n                      window.dispatchEvent(new CustomEvent("global-pms-front-office-command", { detail: item }));
+                      window.localStorage.setItem("global-pms-pending-front-office-command", item);
+                      window.dispatchEvent(new CustomEvent("global-pms-front-office-command", { detail: item }));
                       void navigate({ to: "/front-office/reservations" });
                     }
                     else if (item === "Business Date Closing") {
