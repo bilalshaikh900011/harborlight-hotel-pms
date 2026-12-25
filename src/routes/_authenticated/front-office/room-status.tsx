@@ -88,7 +88,7 @@ function RoomStatusPage() {
   const updateStatus = (status: Status) => {
     if (!selected) return;
     if ((status === "Out of Order" || status === "Out of Service") && !reason.trim()) return;
-    if (status === "Vacant" && selected.status === "Dirty" && (!cleanedBy.trim() || !authorizedBy.trim() || !/^\\d{3}$/.test(authorizationCode))) return;
+    if (status === "Vacant" && selected.status === "Dirty" && (!cleanedBy.trim() || !authorizedBy.trim() || !/^[0-9]{3}$/.test(authorizationCode))) return;
     const stamp = new Date().toISOString();
     setRooms((old) => old.map((room) => room.number === selected.number ? { ...room, status, updatedAt: stamp, updatedBy: operator, reason: status === "Out of Order" || status === "Out of Service" ? reason.trim() : "", cleanedBy: status === "Vacant" && selected.status === "Dirty" ? cleanedBy.trim() : room.cleanedBy, authorizedBy: status === "Vacant" && selected.status === "Dirty" ? authorizedBy.trim() : room.authorizedBy, authorizationCodeVerified: status === "Vacant" && selected.status === "Dirty" ? true : room.authorizationCodeVerified } : room));
     if (status === "Vacant" && selected.status === "Dirty") { try { const key = "global-palace-pms-room-status-audit-v1"; const prior = JSON.parse(window.localStorage.getItem(key) ?? "[]") as Array<Record<string, unknown>>; window.localStorage.setItem(key, JSON.stringify([{ roomNumber: selected.number, action: "DIRTY TO VACANT", cleaner: cleanedBy.trim(), authorizedBy: authorizedBy.trim(), authorizationCodeVerified: true, updatedBy: operator, at: stamp }, ...prior])); } catch { /* Room status update remains saved even if audit storage is unavailable. */ } }
@@ -130,7 +130,7 @@ function RoomStatusPage() {
         <div className="min-h-[420px] bg-white p-2">
           <div className="grid grid-cols-2 gap-[3px] sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-10">
             {visible.map((room) => (
-              <button key={room.number} type="button" onClick={() => { setSelected(room); setActionStatus(room.status); setReason(room.reason ?? ""); setAuthorizedBy(""); }} className={`flex min-h-[132px] flex-col border-[3px] border-[#f6f1e5] p-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.35)] hover:outline hover:outline-2 hover:outline-[#a85c22] ${statusMeta[room.status].tile}`}>
+              <button key={room.number} type="button" onClick={() => { setSelected(room); setActionStatus(room.status); setReason(room.reason ?? ""); setAuthorizedBy("Front Office Supervisor"); setAuthorizationCode(""); }} className={`flex min-h-[132px] flex-col border-[3px] border-[#f6f1e5] p-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.35)] hover:outline hover:outline-2 hover:outline-[#a85c22] ${statusMeta[room.status].tile}`}>
                 <div className="text-[14px] font-medium leading-tight">{room.number}&nbsp; {statusMeta[room.status].short}/{room.type}</div>
                 <div className="mt-1 text-[8px]">***</div>
                 {room.guest && <div className="mt-3 text-[12px] leading-4">{room.guest}</div>}
