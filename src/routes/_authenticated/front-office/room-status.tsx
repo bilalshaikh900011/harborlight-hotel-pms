@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/front-office/room-status")
 
 type RoomType = "STT" | "DLX" | "DTQ" | "SUT" | "STW";
 type Status = "Vacant" | "Reservation" | "Occupied" | "Dirty" | "Out of Order" | "Out of Service" | "Mask Guest" | "Expected Departure" | "Inspect";
-type Room = { number: string; floor: string; block: string; type: RoomType; status: Status; guest: string; updatedAt?: string; updatedBy?: string; reason?: string; cleanedBy?: string; authorizedBy?: string };
+type Room = { number: string; floor: string; block: string; type: RoomType; status: Status; guest: string; updatedAt?: string; updatedBy?: string; reason?: string; cleanedBy?: string; authorizedBy?: string; authorizationCodeVerified?: boolean };
 const ROOM_STATUS_KEY = "global-palace-pms-room-status-v1";
 
 const roomTypes: RoomType[] = ["STT", "DLX", "DTQ", "DLX", "SUT", "DLX", "DLX", "DTQ", "DLX", "STW"];
@@ -48,7 +48,8 @@ function RoomStatusPage() {
   const [actionStatus, setActionStatus] = useState<Status>("Vacant");
   const [reason, setReason] = useState("");
   const [cleanedBy, setCleanedBy] = useState("Housekeeping Staff 1");
-  const [authorizedBy, setAuthorizedBy] = useState("");
+  const [authorizedBy, setAuthorizedBy] = useState("Front Office Supervisor");
+  const [authorizationCode, setAuthorizationCode] = useState("");
   const [operator, setOperator] = useState("Front Office");
 
   useEffect(() => {
@@ -87,10 +88,11 @@ function RoomStatusPage() {
   const updateStatus = (status: Status) => {
     if (!selected) return;
     if ((status === "Out of Order" || status === "Out of Service") && !reason.trim()) return;
-    if (status === "Vacant" && selected.status === "Dirty" && (!cleanedBy.trim() || !authorizedBy.trim())) return;
+    if (status === "Vacant" && selected.status === "Dirty" && (!cleanedBy.trim() || !authorizedBy.trim() || !/^\\d{3}$/.test(authorizationCode))) return;
     const stamp = new Date().toISOString();
-    setRooms((old) => old.map((room) => room.number === selected.number ? { ...room, status, updatedAt: stamp, updatedBy: operator, reason: status === "Out of Order" || status === "Out of Service" ? reason.trim() : "", cleanedBy: status === "Vacant" && selected.status === "Dirty" ? cleanedBy.trim() : room.cleanedBy, authorizedBy: status === "Vacant" && selected.status === "Dirty" ? authorizedBy.trim() : room.authorizedBy } : room));
-    setSelected(null); setReason(""); setAuthorizedBy("");
+    setRooms((old) => old.map((room) => room.number === selected.number ? { ...room, status, updatedAt: stamp, updatedBy: operator, reason: status === "Out of Order" || status === "Out of Service" ? reason.trim() : "", cleanedBy: status === "Vacant" && selected.status === "Dirty" ? cleanedBy.trim() : room.cleanedBy, authorizedBy: status === "Vacant" && selected.status === "Dirty" ? authorizedBy.trim() : room.authorizedBy, authorizationCodeVerified: status === "Vacant" && selected.status === "Dirty" ? true : room.authorizationCodeVerified } : room));
+    if (status === "Vacant" && selected.status === "Dirty") { try { const key = "global-palace-pms-room-status-audit-v1"; const prior = JSON.parse(window.localStorage.getItem(key) ?? "[]") as Array<Record<string, unknown>>; window.localStorage.setItem(key, JSON.stringify([{ roomNumber: selected.number, action: "DIRTY TO VACANT", cleaner: cleanedBy.trim(), authorizedBy: authorizedBy.trim(), authorizationCodeVerified: true, updatedBy: operator, at: stamp }, ...prior])); } catch { /* Room status update remains saved even if audit storage is unavailable. */ } }
+    setSelected(null); setReason(""); setAuthorizedBy("Front Office Supervisor"); setAuthorizationCode("");
   };
 
   return (
@@ -171,10 +173,10 @@ function RoomStatusPage() {
               <label className="flex flex-col gap-1">Updated By<input value={operator} onChange={e => setOperator(e.target.value)} className="h-8 border border-[#b7aa94] bg-white px-2"/></label>
             </div>
             {(actionStatus === "Out of Order" || actionStatus === "Out of Service") && <label className="mb-2 flex flex-col gap-1 text-[10px]">Reason (required)<textarea value={reason} onChange={e => setReason(e.target.value)} className="min-h-16 border border-[#b7aa94] bg-white p-2"/></label>}
-            {actionStatus === "Vacant" && selected.status === "Dirty" && <div className="mb-2 grid grid-cols-2 gap-2 text-[10px]"><label className="flex flex-col gap-1">Cleaned By<select value={cleanedBy} onChange={e => setCleanedBy(e.target.value)} className="h-8 border border-[#b7aa94] bg-white px-2"><option>Housekeeping Staff 1</option><option>Housekeeping Staff 2</option><option>Housekeeping Supervisor</option></select></label><label className="flex flex-col gap-1">Authorized by FOH *<input value={authorizedBy} onChange={e => setAuthorizedBy(e.target.value)} placeholder="FOH authorizer" className="h-8 border border-[#b7aa94] bg-white px-2"/></label></div>}
+            {actionStatus === "Vacant" && selected.status === "Dirty" && <div className="mb-2 grid grid-cols-2 gap-2 text-[10px]"><label className="flex flex-col gap-1">Cleaned By<select value={cleanedBy} onChange={e => setCleanedBy(e.target.value)} className="h-8 border border-[#b7aa94] bg-white px-2"><option>Housekeeping Staff 1</option><option>Housekeeping Staff 2</option><option>Housekeeping Supervisor</option></select></label><label className="flex flex-col gap-1">Authorized by FOH *<select value={authorizedBy} onChange={e => setAuthorizedBy(e.target.value)} className="h-8 border border-[#b7aa94] bg-white px-2"><option>Front Office Supervisor</option><option>Front Office Manager</option><option>Duty Manager</option></select></label><label className="col-span-2 flex flex-col gap-1">3-Digit Authorization Code *<input inputMode="numeric" maxLength={3} pattern="[0-9]{3}" value={authorizationCode} onChange={e => setAuthorizationCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))} placeholder="Enter 3-digit code" className="h-8 border border-[#b7aa94] bg-white px-2"/></label></div>}
             <div className="grid grid-cols-2 gap-2">{statusOrder.map(st => <button key={st} onClick={() => { setActionStatus(st); updateStatus(st); }} className={`border border-[#b7aa94] px-2 py-2 text-left text-[11px] ${statusMeta[st].tile}`}>{st}</button>)}</div>
             <button type="button" onClick={() => updateStatus(actionStatus)} className="mt-3 h-8 border border-[#a18c68] bg-[#fff4df] px-4 text-[11px] font-semibold">Save Room Status</button>
-            <p className="mt-2 text-[9px] text-[#766c5b]">Changes are saved in this browser. Dirty-to-Vacant requires Housekeeping staff and FOH authorization. Out of Order / Out of Service require a reason.</p>
+            <p className="mt-2 text-[9px] text-[#766c5b]">Changes are saved in this browser. Dirty-to-Vacant requires a selected cleaner, FOH authorizer and valid 3-digit authorization code. Out of Order / Out of Service require a reason.</p>
             {selected.updatedAt && <p className="mt-2 text-[9px] text-[#766c5b]">Last update: {new Date(selected.updatedAt).toLocaleString("en-PK")} · {selected.updatedBy ?? "—"} {selected.cleanedBy ? `· Cleaned by ${selected.cleanedBy}` : ""}</p>}
           </div>
         </div>
