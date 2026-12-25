@@ -45,7 +45,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
 
   useEffect(() => {
     const savedBusinessDate = window.localStorage.getItem("global-palace-pms-business-date-v1");
-    if (savedBusinessDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(savedBusinessDate)) setBusinessDate(savedBusinessDate);
+    if (savedBusinessDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(savedBusinessDate)) setBusinessDate(savedBusinessDate);\n    else { const current = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); setBusinessDate(current); window.localStorage.setItem("global-palace-pms-business-date-v1", current); }
   }, []);
 
   useEffect(() => {
@@ -139,7 +139,7 @@ export function AppShell({ auth }: { auth: AuthState }) {
                 {group.items.map(item => <button key={item} type="button"
                   onClick={() => {
                     if (["Express Check-in", "Walk-ins", "Guest Management"].includes(item)) {
-                      window.dispatchEvent(new CustomEvent("global-pms-front-office-command", { detail: item }));
+                      window.localStorage.setItem("global-pms-pending-front-office-command", item);\n                      window.dispatchEvent(new CustomEvent("global-pms-front-office-command", { detail: item }));
                       void navigate({ to: "/front-office/reservations" });
                     }
                     else if (item === "Business Date Closing") {
