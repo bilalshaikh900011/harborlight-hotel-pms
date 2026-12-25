@@ -45,6 +45,8 @@ function ReservationsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [operationalView, setOperationalView] = useState<"ALL" | "ARRIVALS" | "DEPARTURES" | "IN_HOUSE">("ALL");
+  const [dateFilter, setDateFilter] = useState(today());
   const [showRates, setShowRates] = useState(false);
   const [rateDraft, setRateDraft] = useState<Rate[]>(blankRates);
   const [form, setForm] = useState({
@@ -79,8 +81,9 @@ function ReservationsPage() {
 
   const filtered = useMemo(() => records.filter(r =>
     (statusFilter === "ALL" || r.status === statusFilter) &&
+    (operationalView === "ALL" || (operationalView === "ARRIVALS" && r.status === "Confirmed" && r.arrival === dateFilter) || (operationalView === "DEPARTURES" && r.status === "Checked-in" && r.departure === dateFilter) || (operationalView === "IN_HOUSE" && r.status === "Checked-in")) &&
     [r.id, r.guestName, r.mobile, r.company].some(v => v.toLowerCase().includes(query.toLowerCase().trim()))
-  ).sort((a,b) => b.createdAt.localeCompare(a.createdAt)), [records, query, statusFilter]);
+  ).sort((a,b) => b.createdAt.localeCompare(a.createdAt)), [records, query, statusFilter, operationalView, dateFilter]);
 
   const nights = Math.max(0, Math.round((new Date(form.departure + "T12:00:00").getTime() - new Date(form.arrival + "T12:00:00").getTime()) / 86400000));
   const editing = records.find(r => r.id === editingId);
@@ -224,6 +227,8 @@ function ReservationsPage() {
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-[#ddd4c3] pb-2 text-[11px]">
             <label className="flex items-center gap-1"><Search className="size-3.5"/> Search <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Booking / Guest / Mobile / Company" className="h-7 w-[230px] border border-[#b9ad98] bg-white px-2"/></label>
             <label className="flex items-center gap-1">Status <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="h-7 border border-[#b9ad98] bg-white px-2"><option>ALL</option><option>Confirmed</option><option>Checked-in</option><option>Checked-out</option><option>Cancelled</option><option>No-show</option></select></label>
+            <label className="flex items-center gap-1">Business Date <input type="date" value={dateFilter} onChange={e=>setDateFilter(e.target.value)} className="h-7 border border-[#b9ad98] bg-white px-2"/></label>
+            <div className="flex flex-wrap gap-1"><button type="button" onClick={()=>{setOperationalView("ALL");setStatusFilter("ALL");}} className={`h-7 border px-2 ${operationalView==="ALL"?"border-[#a65e13] bg-[#f7e6c3]":"border-[#b9ad98] bg-white"}`}>All</button><button type="button" onClick={()=>{setOperationalView("ARRIVALS");setStatusFilter("ALL");}} className={`h-7 border px-2 ${operationalView==="ARRIVALS"?"border-[#a65e13] bg-[#f7e6c3]":"border-[#b9ad98] bg-white"}`}>Expected Arrivals</button><button type="button" onClick={()=>{setOperationalView("DEPARTURES");setStatusFilter("ALL");}} className={`h-7 border px-2 ${operationalView==="DEPARTURES"?"border-[#a65e13] bg-[#f7e6c3]":"border-[#b9ad98] bg-white"}`}>Expected Departures</button><button type="button" onClick={()=>{setOperationalView("IN_HOUSE");setStatusFilter("ALL");}} className={`h-7 border px-2 ${operationalView==="IN_HOUSE"?"border-[#a65e13] bg-[#f7e6c3]":"border-[#b9ad98] bg-white"}`}>In-house</button></div>
             <span className="ml-auto text-[#6e6250]">{filtered.length} record(s) · {records.filter(r=>r.status==="Checked-in").length} in-house</span>
           </div>
           <div className="overflow-x-auto">
